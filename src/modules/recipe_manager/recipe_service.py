@@ -65,7 +65,6 @@ class RecipeService:
             api_key: Spoonacular API key
         """
         self.api_key = api_key
-        print(f"Initialized RecipeService with API key: {self.api_key[:8]}...")  # Masked for security
         self.base_url = 'https://api.spoonacular.com/recipes'
         
     def search_recipes(self, 

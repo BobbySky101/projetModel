@@ -16,7 +16,6 @@ application -> ModelRouter -> OllamaClient --HTTP :11434--> Ollama
 | Ollama client | [`ollama_client.py`](src/projet_model/clients/ollama_client.py) | Lists models; generation fails |
 | Model router | [`router.py`](src/projet_model/routing/router.py) | Passes mocked tests; fails with real Ollama responses |
 | Recipe service (Spoonacular) | [`recipe_service.py`](src/modules/recipe_manager/recipe_service.py) | Draft |
-| Web scraper (Camoufox) | [`scraper_script.py`](src/projet_model/scraper/scraper_script.py) | Experiment; opens a browser on import |
 | Config, logger, exceptions | [`src/projet_model/`](src/projet_model/) | Empty placeholders |
 
 ## Getting started
@@ -96,7 +95,6 @@ python -m pytest -c NUL --rootdir . --import-mode=importlib tests/test_router.py
 | Area | Problem |
 |---|---|
 | `pyproject.toml` | `[tool dotenv]` is invalid TOML, which breaks pytest and editable installs |
-| `requirements.txt` | `camoufox` and `playwright` version requirements conflict |
 | `OllamaClient.generate()` | Passes `json=` to a helper that expects `json_data=`, so it returns `None`. Streaming is not implemented |
 | `ModelRouter.select_model()` | Expects model names, but `list_models()` returns dictionaries, so selection fails |
 | `RecipeService` | `create_recipe_object()` and `import_from_url()` return `None` |
