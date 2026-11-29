@@ -26,3 +26,7 @@ include = ["projet_model*","modules*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib"]
+
+[tool dotenv]
+path = [".env"]
+relative_to = ["."]

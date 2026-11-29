@@ -1,3 +1,5 @@
+import os
+
 import requests
 from typing import Optional, Dict, List, Any, Union
 from dataclasses import dataclass
@@ -22,7 +24,7 @@ class Recipe:
     dietary_info: Dict[str, Any] = None
     created_at: datetime = None
     
-    def __post_init__(self):
+    def __init__(self):
         if self.created_at is None:
             self.created_at = datetime.now()
     
@@ -63,6 +65,7 @@ class RecipeService:
             api_key: Spoonacular API key
         """
         self.api_key = api_key
+        print(f"Initialized RecipeService with API key: {self.api_key[:8]}...")  # Masked for security
         self.base_url = 'https://api.spoonacular.com/recipes'
         
     def search_recipes(self, 
