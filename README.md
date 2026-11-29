@@ -1,342 +1,116 @@
-# Home AI Infrastructure - Application Platform (Phase 3)
+# Home AI Platform
 
-This repository establishes the software foundation for future AI agents. It provides a Python environment configured to communicate with an Ollama instance on a remote Ubuntu server.
+A Python application that uses language models running on a home Ubuntu server through [Ollama](https://ollama.com). Its first planned application is **Smart Meal Planner**, which will build weekly dinner plans from recipes, pantry inventory and Quebec grocery prices.
 
-## Project Structure
+> **Status: early development.** The server is operational and the Python layer can list its models. Text generation and recipe features are not working yet; see [Known issues](#known-issues).
 
-- `src/`: Core application logic.
-- `tests/`: Automated tests using pytest.
-- `logs/`: Application logs.
-- `.env.example`: Environment configuration template.
+## How it works
 
-## Prerequisites
-1. Git installed on your workstation
-2. SSH client available (OpenSSH)
-3. Network access to ai-server
-
-## Step-by-Step Setup
-
-### Step 1: Connect via SSH Tunnel
-Open PowerShell on your workstation and run:
-
-```powershell
-ssh -N -L 11434:127.0.0.1:11434 ai-server 
+```text
+Workstation                                  ai-server (Ubuntu)
+application -> ModelRouter -> OllamaClient --HTTP :11434--> Ollama
 ```
 
-**Command Breakdown:**
-- `-N`: Don't execute any command on remote (forward only)
-- `-L`: Create local port forwarding
-- `127.0.0.1:11434`: Local endpoint to access
-- `ai-server:ollama-user@ai-server`: Remote host and SSH username
+| Component | Location | State |
+|---|---|---|
+| Ollama client | [`ollama_client.py`](src/projet_model/clients/ollama_client.py) | Lists models; generation fails |
+| Model router | [`router.py`](src/projet_model/routing/router.py) | Passes mocked tests; fails with real Ollama responses |
+| Recipe service (Spoonacular) | [`recipe_service.py`](src/modules/recipe_manager/recipe_service.py) | Draft |
+| Web scraper (Camoufox) | [`scraper_script.py`](src/projet_model/scraper/scraper_script.py) | Experiment; opens a browser on import |
+| Config, logger, exceptions | [`src/projet_model/`](src/projet_model/) | Empty placeholders |
 
-### Step 2: Verify Connection
-You should see a message like "Connecting to ai-server..." in your terminal window. Keep this terminal open - it maintains the tunnel.
+## Getting started
 
-### Step 3: Access Ollama API Locally
-Once connected, you can access the API at `http://127.0.0.1:11434` using tools like:
-- Postman
-- curl
-- Any REST client
+You need Python 3.10 or later, and access to an Ollama server. Commands are for Windows PowerShell, run from the repository root.
+
+### 1. Install
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install requests python-dotenv pytest
+```
+
+This covers the client, router, recipe service and tests. `requirements.txt` and `pip install -e .` do not currently work (see [Known issues](#known-issues)).
+
+### 2. Configure
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env`, which is ignored by Git:
+
+| Variable | Purpose | Used by code? |
+|---|---|---|
+| `OLLAMA_HOST` | Ollama URL (default `http://127.0.0.1:11434`) | Yes |
+| `DEFAULT_MODEL` | Preferred model (default `qwen3.5`) | Yes |
+| `OAPI_TIMEOUT` | Request timeout in seconds (default `60`) | Yes |
+| `OAPI_RETRIES` | Retry count | Read, but retries are not implemented |
+| `RECIPE_API_KEY` | [Spoonacular](https://spoonacular.com/food-api/) key | Required to import `modules.recipe_manager` |
+| `LOG_LEVEL`, `LOG_FILE`, `APP_NAME`, `DEBUG_MODE` | Reserved | No |
+
+### 3. Connect to Ollama
+
+The server firewall accepts Ollama connections from the trusted workstation only. There are two ways to connect:
+
+- **Directly:** set `OLLAMA_HOST` to the server's address, as in `.env.example`.
+- **Through SSH:** set `OLLAMA_HOST=http://127.0.0.1:11434` and keep this running in a separate terminal (`Ctrl+C` stops it):
+
+  ```powershell
+  ssh -N -L 11434:127.0.0.1:11434 ai-server
+  ```
+
+  The `ai-server` alias is described in [docs/services.md](docs/services.md).
+
+Check the connection, using your own `OLLAMA_HOST` value:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:11434/api/tags
+```
+
+### 4. List models
+
+```powershell
+$env:PYTHONPATH = "src"
+python -c "from projet_model.clients.ollama_client import get_client; print(get_client().list_models())"
+```
+
+An empty list means that there are no models or that the request failed; check the log output.
+
+## Tests
+
+Until `pyproject.toml` is fixed, bypass it:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m pytest -c NUL --rootdir . --import-mode=importlib tests/test_router.py
+```
+
+- `test_router.py` uses mocks and needs no server.
+- `test_ollama_client.py` contacts `OLLAMA_HOST`, and can be slow when it is unreachable. Its generation test has no assertions.
+- `test_recipe_service.py` is not collected by pytest, because its test class defines `__init__`.
+
+## Known issues
+
+| Area | Problem |
+|---|---|
+| `pyproject.toml` | `[tool dotenv]` is invalid TOML, which breaks pytest and editable installs |
+| `requirements.txt` | `camoufox` and `playwright` version requirements conflict |
+| `OllamaClient.generate()` | Passes `json=` to a helper that expects `json_data=`, so it returns `None`. Streaming is not implemented |
+| `ModelRouter.select_model()` | Expects model names, but `list_models()` returns dictionaries, so selection fails |
+| `RecipeService` | `create_recipe_object()` and `import_from_url()` return `None` |
+| `modules.recipe_manager` | Raises an error on import if `RECIPE_API_KEY` is unset |
 
 ## Troubleshooting
 
-**Common Issues:**
-- **Connection refused**: Ensure ai-server SSH port is open (default 22)
-- **Port already in use**: Check for other processes using port 11434 on your workstation
-- **SSH not found**: Install OpenSSH client from [GitHub](https://github.com/tyrossl/openssh-windows)
+- **Connection refused or timeout:** check that the tunnel is running, or that your machine is allowed by the [firewall](docs/security.md). On the server, run `systemctl status ollama`.
+- **Port 11434 already in use:** a local Ollama may be running. Use `-L 11435:127.0.0.1:11434` and set `OLLAMA_HOST=http://127.0.0.1:11435`.
+- **`No module named 'projet_model'`:** set `PYTHONPATH` to `src` in the current terminal.
 
-## Maintenance
-To stop the tunnel, close the PowerShell session or run:
-```powershell
-netstat -ano | findstr :11434
-```
+## Documentation
 
-*Note: Keep the SSH terminal open to maintain the active connection.*
-
-
-## Setup Instructions
-
-1. **Clone the repository**.
-2. **Install dependencies**:
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
-3. **Create Virtual Environment (Recommended)**:
-   ```bash
-   python -m venv .venv
-   source .venv/Scripts/activate  # Unix/macOS
-   # or
-   .venv\Scripts\Activate.ps1  # Windows PowerShell
-   # or
-   source .venv/Scripts/activate  # Git Bash
-   python -m pip install -r requirements.txt
-   ```
-4. **Set Environment Variables**:
-   Copy `.env.example` to `.env` and configure your Ollama server details (see Section 6 in `phase3-application-platform.md`).
-
-
-## Usage Example
-
-Import the router to get available models:
-
-```python
-from src.router import get_available_models
-models = get_available_models()
-print(models)
-```
-
-### Running Tests
-
-Ensure `.env` is set correctly, then run:
-
-```bash
-pytest tests/
-```
-
----
-
-### 4. `src/__init__.py`
-
-Empty marker file to make it a Python package.
-
-```python
-# src/__init__.py - Empty marker file
-```
-
----
-
-### 5. `src/logger.py` (Section 9)
-
-Implements standardized logging using the built-in `logging` module and reads config from `.env`.
-
-```python
-import os
-import logging
-from dotenv import load_dotenv
-
-# Load environment variables from .env
-load_dotenv()
-
-class AppLogger:
-    """Standardized logger for the Home AI Platform."""
-    
-    def __init__(self, name="App"):
-        self.logger = logging.getLogger(name)
-        self._setup_logger()
-        
-    def _setup_logger(self):
-        log_level = os.getenv("LOG_LEVEL", "INFO")
-        level = getattr(logging, log_level.upper(), logging.INFO)
-        
-        # Console Handler
-        console_handler = logging.StreamHandler()
-        console_formatter = logging.Formatter(
-            fmt='%(asctime)s | %(levelname)s | %(message)s',
-            datefmt='%Y-%m-%d %H:%M:%S'
-        )
-        console_handler.setFormatter(console_formatter)
-        
-        # File Handler
-        file_handler = logging.FileHandler('logs/app.log')
-        file_handler.setLevel(level)
-        file_handler.setFormatter(console_formatter)
-        
-        # Add handlers to root logger (simpler than managing self.logger.handlers)
-        # This is a simplified approach. For robust separation, 
-        # we usually add directly to the specific logger instance here or return it.
-        
-        logging.basicConfig(
-            level=level,
-            format='%(asctime)s | %(levelname)s | %(name)s | %(message)s',
-            handlers=[console_handler, file_handler],
-        )
-
-    def get_logger(self):
-        # Return a fresh logger instance that uses the configured config
-        return logging.getLogger("HomeAIPlatform")
-
-# Convenience function to get the logger instance
-def get_logger():
-    return AppLogger().get_logger()
-```
-
----
-
-### 6. `src/ollama_client.py` (Section 7)
-
-Handles communication with the Ollama API using `requests`. Implements error handling and retries.
-
-```python
-import requests
-from dotenv import load_dotenv
-import logging
-import time
-
-# Load environment variables
-load_dotenv()
-
-logger = logging.getLogger("OllamaClient")
-
-class OllamaClient:
-    """Abstracts interaction with the Ollama API."""
-    
-    def __init__(self):
-        self.base_url = os.getenv('OLLAMA_HOST', 'http://localhost:11434')
-        self.timeout = int(os.getenv('OAPI_TIMEOUT', '30'))
-        self.max_retries = int(os.getenv('OAPI_RETRIES', '2'))
-        
-    def list_models(self):
-        """List all available models."""
-        try:
-            response = requests.get(
-                f"{self.base_url}/api/tags",
-                timeout=self.timeout
-            )
-            if response.status_code == 200:
-                return response.json().get('models', [])
-            else:
-                logger.error(f"Failed to list models. Status: {response.status_code}")
-                return []
-        except Exception as e:
-            logger.exception(f"Error listing models: {e}")
-            raise
-
-    def generate(self, model_name, prompt, stream=False):
-        """Generate a response from a specific model."""
-        url = f"{self.base_url}/api/generate"
-        
-        try:
-            data = {
-                "model": model_name,
-                "prompt": prompt,
-                "stream": stream,
-                "format": "json" if not stream else "plain_text" # Adjust format if needed
-            }
-            
-            # For streaming, we might need a different response handling logic later.
-            # This is a basic non-streaming call for now to ensure structure consistency.
-            
-            response = requests.post(url, json=data, timeout=self.timeout)
-            
-            if response.status_code == 200:
-                result = response.json()
-                # In streaming, results come in chunks; here we get full text directly or handle chunks.
-                # Assuming JSON output for simplicity in this demo:
-                return result.get('response', '')
-            else:
-                logger.error(f"Generation failed. Status: {response.status_code}")
-                return None
-                
-        except Exception as e:
-            logger.exception(f"Error generating response: {e}")
-            raise
-
-    def is_available(self):
-        """Check if the server is reachable."""
-        try:
-            response = requests.get(
-                f"{self.base_url}/api/tags",
-                timeout=5 # Short timeout for health check
-            )
-            return response.status_code == 200
-        except Exception as e:
-            logger.error(f"Server unavailable: {e}")
-            return False
-
-# Singleton instance to avoid re-initialization
-_instance = None
-
-def get_client():
-    global _instance
-    if _instance is None:
-        _instance = OllamaClient()
-    return _instance
-```
-
----
-
-### 7. `src/router.py` (Section 8)
-
-Provides a clean interface to interact with models, preventing hardcoding specific model names in business logic.
-
-```python
-import os
-from dotenv import load_dotenv
-import requests
-from src.ollama_client import get_client as _get_client
-import logging
-
-logger = logging.getLogger("ModelRouter")
-
-class ModelRouter:
-    """Manages and routes model requests."""
-    
-    def __init__(self):
-        self.client = _get_client()
-        self._ensure_connection()
-        
-    def _ensure_connection(self):
-        """Check if Ollama is running. If not, try to list models and handle gracefully."""
-        if not self.client.is_available():
-            logger.warning("Ollama server appears to be offline.")
-            
-    def get_available_models(self):
-        """Fetch a list of available models."""
-        return self.client.list_models()
-        
-    def select_model(self, prompt=None, priority_models=None):
-        """
-        Select a model based on user preference or defaults.
-        
-        Args:
-            prompt (str): User input. Can influence selection (e.g., code vs creative).
-            priority_models (list): Manual override list.
-            
-        Returns:
-            str: Name of the selected model.
-        """
-        models = self.get_available_models()
-        
-        # 1. Manual Override
-        if priority_models and len(priority_models) > 0:
-            for m in priority_models:
-                if m in models:
-                    logger.info(f"Using specified model: {m}")
-                    return m
-        
-        # 2. Default Selection (based on env var or first available)
-        default_model = os.getenv("DEFAULT_MODEL", "llama3.2")
-        
-        if default_model and default_model in models:
-            logger.info(f"Using default model: {default_model}")
-            return default_model
-            
-        # 3. Fallback to first non-system model
-        usable_models = [m for m in models if 'system' not in m.lower()]
-        if usable_models:
-            selected = usable_models[0]
-            logger.info(f"Falling back to first available model: {selected}")
-            return selected
-            
-        logger.error("No usable models found.")
-        return None
-        
-    def generate(self, prompt, model_name=None):
-        """Delegate generation to the client."""
-        if not model_name:
-            model_name = self.select_model(prompt)
-            
-        if not model_name:
-            raise ValueError("No model available for generation.")
-            
-        logger.info(f"Generating response with {model_name}")
-        return self.client.generate(model_name, prompt)
-
-# Singleton instance
-_instance = None
-
-def get_router():
-    global _instance
-    if _instance is None:
-        _instance = ModelRouter()
-    return _instance
+- **Plan:** [roadmap](ROADMAP/ROADMAP.md), [current state](docs/current-state.md)
+- **Server:** [installation](docs/local-ai/phase1-installation.md), [configuration](docs/local-ai/phase2-configuration.md), [hardware](docs/hardware.md), [storage](docs/storage.md), [network](docs/network.md), [security](docs/security.md), [services](docs/services.md), [incidents](docs/incidents.md)
+- **Application platform:** [phase 3 design](docs/local-ai/phase3-application-platform.md)
+- **Meal planner:** [vision](docs/meal-planner/phase_1_project_vision.md), [requirements](docs/meal-planner/phase_2_functional_requirements.md), [data](docs/meal-planner/phase_3_data_architecture.md), [architecture](docs/meal-planner/phase_4_technical_architecture.md), [grocery collection](docs/meal-planner/phase4-grocery-collection.md), [implementation](docs/meal-planner/phase_5_implementation_roadmap.md), [MVP](docs/meal-planner/phase_6_mvp_and_success_criteria.md)
