@@ -1,0 +1,54 @@
+# Mealie Findings
+
+Each claim is marked **verified** (tested in this project, with the test named in `ai-experiments.md`) or **documented** (from Mealie's docs, not yet tested here). Unverified guesses are labelled as such.
+
+## What Mealie does (documented)
+
+Source: https://mealie.io/documentation/getting-started/features/ (read 2026-11-28).
+
+- Recipe import from a URL, paste of HTML or JSON, and "Import with AI" (accepts a URL, text or photos).
+- Manual recipe editor.
+- Meal plans with per-recipe servings, notes, planner rules and an iCal feed.
+- Shopping lists, with recipes added as ingredients, check-off and labels.
+- Foods and units catalogue, with merge and JSON export.
+- HTTP API under `/api`, with long-lived tokens and interactive docs at `/docs`.
+- Pantry or "on hand" quantities are **not mentioned** on the features page. Not verified in the UI.
+- Licence: AGPL-3.0, per the repository README.
+
+## AI features and providers (documented)
+
+Source: https://mealie.io/documentation/getting-started/installation/ai-providers/ (read 2026-11-28).
+
+- Any OpenAI-compatible API works. For Ollama the documented base URL is `http://localhost:11434/v1`.
+- An API key is required even for Ollama, which ignores it.
+- A **default provider must be set** before any AI feature works.
+- Image and audio features need separate providers.
+- AI is configured from the group settings, under the AI section. The page does not name the UI fields.
+- Prompts can be customised from the AI section of group settings.
+
+## Verified in this project
+
+- **Installation:** v3.31.0 runs in Docker on the server and logs normally (see `ai-server-setup.md`).
+- **Ollama connection:** Mealie reached Ollama at `http://127.0.0.1:11435/v1` (through the proxy) and at `:11434` directly. Both worked.
+- **Prompt editing:** saving the parser prompt created a `PUT /api/groups/ai-providers/prompts/recipes.parse-recipe-ingredients` request (seen in the Mealie log).
+- **Mealie logs show errors, not payloads.** To see what Mealie sends to the model, use the logging proxy.
+- **Generator ("Import with AI") request:** a long system prompt (the recipe generator prompt) plus the full page text, about 6,750 tokens for the Ricardo chili page.
+- **Ingredient parser request:** a list of strings in the user message. The output is `{"ingredients": [...]}` with `quantity`, `unit`, `food`, `note`, `substitutes`.
+- **Batch parsing is fragile.** Models returned a different number of items from the input (see `ai-experiments.md`). Mealie seems to pair parser output with ingredients by position, so a count mismatch loses ingredients. This is an inference from the failures, not confirmed in Mealie's code.
+- **Scraper versus AI:** the URL import on Ricardo worked through Mealie's scraper, which read the page's structured data. The AI ingredient parser then ran on the scraped lines. The earlier parser errors came after scraping, so the scraper succeeded.
+- **Non-AI parser on French text:** after the AI provider was removed from the group settings, URL import used Mealie's non-AI parser. On the Ricardo chili (exported JSON, 2026-11-30):
+  - Only 5 of 21 ingredients got a food. The other 16 kept the whole phrase in `note`.
+  - Decimal commas broke quantities: "7,5 ml" became quantity 7.
+  - Parentheses were treated as notes, and the metric value was often lost.
+  - Units such as `gramme`, `millilitre`, `gousse` and `boîte` were created in French.
+  - The source text is kept in `originalText`, so ingredients can be re-parsed or corrected.
+  - Earlier, one import looked good to the user, but another left almost all ingredients in `note`. The cause is not yet known. Possible causes are the parser type setting or a language setting; neither was checked.
+- **Times:** `prepTimeSeconds` (2700) and `performTimeSeconds` (5100) were correct. `totalTimeSeconds` was 7800 (45 + 85 minutes), which Mealie calculates by adding them. The source gives no total, so it should be empty.
+- **Instruction sections:** section titles ("Chili", "Salade de maïs", "Oignon rouge mariné") were kept on the first step of each section.
+
+## Open questions
+
+1. Why did one import keep ingredients in `note` while another parsed them? Check the parser type and language settings in the group settings.
+2. Does Mealie v3.31 offer a parser setting that handles French better? Not checked.
+3. Is there a pantry or on-hand feature? Not found on the features page.
+4. Should AI ingredient parsing come back, using the one-line-per-call proxy split described in `ai-experiments.md`?
