@@ -390,4 +390,5 @@ curl http://localhost:11434/api/tags
 Server Operational
 Phase 2 Complete
 Phase 3 Ready to Begin
+Flyer price trial started 2026-11-30 (tools/flyer, Metro, typed by hand)
 ```

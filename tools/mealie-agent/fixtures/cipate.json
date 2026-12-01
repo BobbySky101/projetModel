@@ -144,7 +144,111 @@
    "text": "Si vous laissez macérer la viande toute une nuit, vous pouvez réfrigérer les pommes de terre pelées et coupées dans un grand bol d’eau pour éviter leur oxydation. Prenez soin de bien égoutter et assécher les pommes de terre avant le montage."
   }
  ],
- "enrich": null,
+ "enrich": [
+  {
+   "ingredients": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "optional": [],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    5,
+    6
+   ],
+   "optional": [],
+   "duration": 60
+  },
+  {
+   "ingredients": [
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "optional": [
+    11
+   ],
+   "duration": 60
+  },
+  {
+   "ingredients": [],
+   "optional": [],
+   "duration": null
+  },
+  {
+   "ingredients": [],
+   "optional": [],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    18
+   ],
+   "optional": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    18
+   ],
+   "optional": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    19,
+    20,
+    21
+   ],
+   "optional": [],
+   "duration": 45
+  },
+  {
+   "ingredients": [],
+   "optional": [],
+   "duration": 180
+  },
+  {
+   "ingredients": [],
+   "optional": [],
+   "duration": 20
+  }
+ ],
  "parsed": [
   [
    450,

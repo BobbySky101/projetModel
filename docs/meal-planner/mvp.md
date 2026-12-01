@@ -48,7 +48,7 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 | Source | Use |
 |---|---|
 | Prices recorded by the user | Most trusted; builds the "usual price" |
-| Deals entered by the user from a flyer | Reliable fallback, about 10–15 items that matter |
+| Deals entered by the user from a flyer | Reliable fallback, about 10–15 items that matter. Standalone Metro trial: `tools/flyer/flyer.py` |
 | épiceries.ca API | Optional suggestions. Show the date; never treat old data as a current deal |
 | Flipp scraping | Not used: its terms prohibit it |
 
@@ -97,7 +97,7 @@ Product-level comparison across all stores, OR-Tools, waste cost modelling, nutr
 | budgetbytes.com | Both recipe pages in the sample had structured data |
 | recettes.qc.ca, cinqfourchettes.com, allrecipes.com | Refused the automated request |
 | troisfoisparjour.com | Inconclusive; only category pages were reached |
-| épiceries.ca deals | Maxi, IGA and Metro items returned, but newest date was 2026-10-29 in every sample |
+| épiceries.ca deals | Maxi, IGA and Metro items returned, but newest date was 2026-10-29 in every sample. Rechecked 2026-11-30: unchanged, and no Super C items |
 | épiceries.ca history | 1, 1 and 7 observations for the three products checked; too thin for a usual price |
 | Ollama | Unreachable from the workstation when tested |
 

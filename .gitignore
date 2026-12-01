@@ -48,3 +48,6 @@ __pycache__/
 *.py[cod]
 
 # Test files
+
+# Hand-typed flyer deals
+tools/flyer/data/

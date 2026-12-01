@@ -22,6 +22,7 @@ The workstation runs Windows and PowerShell. The AI server runs Ubuntu 26.04 wit
 | `src/note` | Scratch list of API links (Spoonacular, epiceries.ca, Mealie demo). Not code. |
 | `tests/` | `test_router.py` (mocks, offline), `test_ollama_client.py` (needs a live server), `test_recipe_service.py` (not collected by pytest). |
 | `tools/ai-proxy/` | Python scripts that run **on the AI server**, not in the package: `proxy.py` (logs Mealie to Ollama traffic), `replay.py`, `parse_eval.py`. Their paths are hard-coded to a Linux home directory. |
+| `tools/flyer/` | Standalone trial: hand-typed weekly Metro flyer deals (`flyer.py new`, `check`, `show`). Runs on the workstation. Data is git-ignored. |
 | `tools/prompts/parse-ingredients.txt` | Ingredient-parser system prompt, used by `parse_eval.py`. |
 | `docs/` | Server, network, security and meal-planner documentation. `docs/current-state.md` is the status snapshot. |
 | `docs/meal-planner/mealie-findings.md` | What was verified and documented about Mealie. Use it for claims about Mealie. |

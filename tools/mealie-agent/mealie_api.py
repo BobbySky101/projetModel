@@ -6,13 +6,13 @@ MEALIE_TOKEN, from the environment or the repo's .env. The token is never printe
 Guard rails:
   - every prompt or settings write first saves the current state to runs/backup-*.json
   - delete only accepts recipes this tool imported (listed in runs/created.json)
-  - use-model only edits its own provider (PROVIDER_NAME), never one you made
+  - use-model only changes the model of the existing provider PROVIDER_NAME, never its URL
 
     python tools/mealie-agent/mealie_api.py status
     python tools/mealie-agent/mealie_api.py pull-prompts
     python tools/mealie-agent/mealie_api.py push-prompt recipes.build-recipe FILE
     python tools/mealie-agent/mealie_api.py reset-prompt recipes.build-recipe
-    python tools/mealie-agent/mealie_api.py use-model MODEL [--base-url URL]
+    python tools/mealie-agent/mealie_api.py use-model MODEL
     python tools/mealie-agent/mealie_api.py restore runs/backup-XXXX.json
     python tools/mealie-agent/mealie_api.py import-ai URL
     python tools/mealie-agent/mealie_api.py get SLUG
@@ -30,7 +30,7 @@ import requests
 HERE = Path(__file__).resolve().parent
 RUNS = HERE / "runs"
 CREATED = RUNS / "created.json"
-PROVIDER_NAME = "mealie-agent"
+PROVIDER_NAME = "Ollama"
 PROVIDERS = "/api/groups/ai-providers"
 
 
@@ -97,21 +97,24 @@ class Mealie:
             "imageProviderId": settings["imageProviderId"],
             "enrichNonAiImports": settings.get("enrichNonAiImports", False)})
 
-    def use_model(self, model, base_url):
+    def use_model(self, model):
+        """Set the model on the user's existing provider and make it the default.
+
+        The base URL stays (the logging proxy), and Mealie keeps the stored API key
+        because the URL does not change."""
         settings = self.backup()["settings"]
-        body = {"name": PROVIDER_NAME, "baseUrl": base_url, "apiKey": "ollama",
-                "model": model, "timeout": 900}
-        mine = [p for p in settings["providers"] if p["name"] == PROVIDER_NAME]
-        if mine:
-            provider = self.call("PUT", f"{PROVIDERS}/providers/{mine[0]['id']}", json=body)
-        else:
-            provider = self.call("POST", f"{PROVIDERS}/providers", json=body)
-        self._set_default(settings, provider["id"])
-        return provider
+        p = next(x for x in settings["providers"] if x["name"] == PROVIDER_NAME)
+        body = {k: p[k] for k in ("name", "baseUrl", "timeout", "requestHeaders", "requestParams")}
+        self.call("PUT", f"{PROVIDERS}/providers/{p['id']}", json={**body, "model": model})
+        self._set_default(settings, p["id"])
+
+    def test_provider(self):
+        p = next(x for x in self.snapshot()["settings"]["providers"] if x["name"] == PROVIDER_NAME)
+        return self.call("POST", f"{PROVIDERS}/providers/{p['id']}/test", timeout=600)
 
     def restore(self, snap):
-        """Put back prompts and the default provider. Providers are not recreated
-        (Mealie never returns their API keys)."""
+        """Put back prompts, provider settings and the default provider. Deleted
+        providers are not recreated (Mealie never returns their API keys)."""
         self.backup()
         for p in snap["prompts"]["prompts"]:
             path = f"{PROVIDERS}/prompts/{p['name']}"
@@ -119,6 +122,9 @@ class Mealie:
                 self.call("PUT", path, json={"mode": p["mode"], "content": p["content"]})
             else:
                 self.call("DELETE", path)
+        for p in snap["settings"]["providers"]:
+            body = {k: p[k] for k in ("name", "baseUrl", "timeout", "requestHeaders", "requestParams", "model")}
+            self.call("PUT", f"{PROVIDERS}/providers/{p['id']}", json=body)
         self._set_default(snap["settings"], snap["settings"]["defaultProviderId"])
 
     # --- recipes
@@ -157,13 +163,13 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     sub.add_parser("pull-prompts")
+    sub.add_parser("test")
     p = sub.add_parser("push-prompt")
     p.add_argument("name")
     p.add_argument("file", type=Path)
     sub.add_parser("reset-prompt").add_argument("name")
     p = sub.add_parser("use-model")
     p.add_argument("model")
-    p.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     sub.add_parser("restore").add_argument("file", type=Path)
     sub.add_parser("import-ai").add_argument("url")
     sub.add_parser("get").add_argument("slug")
@@ -180,6 +186,8 @@ def main():
         for pr in s["prompts"]["prompts"]:
             print(f"  {pr['name']}: {pr['mode'] or 'default'}"
                   + (" (built-in changed since)" if pr["defaultChanged"] else ""))
+    elif a.cmd == "test":
+        print(m.test_provider())
     elif a.cmd == "pull-prompts":
         m.backup()
     elif a.cmd == "push-prompt":
@@ -187,7 +195,7 @@ def main():
     elif a.cmd == "reset-prompt":
         m.reset_prompt(a.name)
     elif a.cmd == "use-model":
-        m.use_model(a.model, a.base_url)
+        m.use_model(a.model)
     elif a.cmd == "restore":
         m.restore(json.loads(a.file.read_text(encoding="utf-8")))
     elif a.cmd == "import-ai":

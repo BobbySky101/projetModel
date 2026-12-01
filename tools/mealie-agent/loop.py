@@ -1,15 +1,17 @@
-"""One iteration of the real loop, through Mealie. Needs the tunnel and MEALIE_TOKEN.
+"""Import recipes through the real Mealie, several times, and score what Mealie saved.
 
-Records provider and prompts, imports the gold URL with AI, parses its ingredients,
-collects Mealie and Ollama logs through ssh ai-helper, scores, and saves everything
-to runs/<time>/. Change prompts or model with mealie_api.py between iterations.
+For each run: import the gold URL with AI, read the saved recipe, parse its own ingredient
+lines, collect the proxy traffic and the Mealie and Ollama logs, score, delete the recipe.
+Everything goes to runs/<time>-<recipe>/, with one summary line in runs/history.jsonl.
 
-    python tools/mealie-agent/loop.py [--keep]
+    python tools/mealie-agent/loop.py --label "what changed" [--runs 3] [--recipes chili cipate] [--keep]
 
-Without --keep the imported recipe is deleted at the end (only that recipe).
+Change prompts or the model with mealie_api.py between calls, one thing at a time.
+Parsed ingredients are scored but not saved to the recipe, so the food catalogue is untouched.
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -19,84 +21,126 @@ import score
 from mealie_api import RUNS, Mealie, save
 
 HERE = Path(__file__).resolve().parent
+STEPS = ("build", "enrich", "parse")
 
 
 def ssh(command):
     try:
         r = subprocess.run(["ssh", "-o", "BatchMode=yes", "ai-helper", command],
-                           capture_output=True, timeout=60)
-        return r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+                           capture_output=True, timeout=60, stdin=subprocess.DEVNULL)
+        return r.stdout.decode("utf-8", "replace")
     except Exception as e:
         return f"could not collect {command}: {e}"
+
+
+def traffic():
+    out = []
+    for line in ssh("traffic-tail").splitlines():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
 
 
 def iso(seconds):
     return f"PT{int(seconds) // 60}M" if seconds else None
 
 
-def to_model_shape(r):
-    """Mealie recipe JSON -> the shape score.py expects. Field names unverified until the first live run:
-    compare with recipe.json in the run folder if a whole category scores zero."""
-    return {"name": r["name"], "description": r.get("description"),
+def to_build(r):
+    """Saved Mealie recipe -> the shape score.build expects. Mealie adds " (n)" to duplicate names."""
+    return {"name": re.sub(r" \(\d+\)$", "", r["name"]), "description": r.get("description"),
             "recipe_yield": f"{r.get('recipeServings') or ''} {r.get('recipeYield') or ''}",
-            "total_time": iso(r.get("totalTimeSeconds")), "prep_time": iso(r.get("prepTimeSeconds")),
-            "perform_time": iso(r.get("performTimeSeconds")),
-            "ingredients": [{"title": i.get("title"), "text": i.get("note") or i.get("display")}
-                            for i in r.get("recipeIngredient") or []],
-            "instructions": [{"title": s.get("title"), "text": s["text"]}
-                             for s in r.get("recipeInstructions") or []],
+            "total_time": iso(r.get("totalTimeSeconds")) or r.get("totalTime"),
+            "prep_time": iso(r.get("prepTimeSeconds")) or r.get("prepTime"),
+            "perform_time": iso(r.get("performTimeSeconds")) or r.get("performTime"),
+            "ingredients": [{"title": i.get("title"), "text": i.get("note")} for i in r["recipeIngredient"]],
+            "instructions": [{"title": s.get("title"), "text": s["text"]} for s in r["recipeInstructions"]],
             "notes": r.get("notes") or [], "nutrition": r.get("nutrition")}
 
 
-def to_enrich_shape(r):
-    number = {i.get("referenceId"): n for n, i in enumerate(r.get("recipeIngredient") or [], 1)}
+def to_enrich(r):
+    number = {i["referenceId"]: n for n, i in enumerate(r["recipeIngredient"], 1)}
     return [{"step": n, "duration": iso(s.get("durationSeconds")), "summary": s.get("summary"),
-             "ingredients": [number.get(x.get("referenceId")) for x in s.get("ingredientReferences") or []]}
-            for n, s in enumerate(r.get("recipeInstructions") or [], 1)]
+             "ingredients": [number.get(x["referenceId"], 0) for x in s.get("ingredientReferences") or []]}
+            for n, s in enumerate(r["recipeInstructions"], 1)]
 
 
-def to_parse_shape(rows):
+def names(x):
+    """Every name of a food or unit, since Mealie swaps parsed ones for catalogue entries."""
+    if not x:
+        return [""]
+    keys = ("name", "pluralName", "abbreviation", "pluralAbbreviation")
+    return [x[k] for k in keys if x.get(k)] + [a["name"] for a in x.get("aliases") or []]
+
+
+def to_parse(rows):
     return [{"quantity": x["ingredient"].get("quantity"), "note": x["ingredient"].get("note"),
-             "unit": (x["ingredient"].get("unit") or {}).get("name"),
-             "food": (x["ingredient"].get("food") or {}).get("name"),
-             "substitutes": x["ingredient"].get("substitutions")} for x in rows]
+             "unit": names(x["ingredient"].get("unit")), "food": names(x["ingredient"].get("food")),
+             "substitutes": [s.get("note") for s in x["ingredient"].get("substitutions") or []]} for x in rows]
+
+
+def one_run(m, name, label, keep):
+    gold = json.loads((HERE / "fixtures" / f"{name}.json").read_text(encoding="utf-8"))
+    out = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{name}"
+    out.mkdir(parents=True)
+    snap = m.snapshot()
+    save(out / "settings.json", snap)
+    default = snap["settings"]["defaultProviderId"]
+    model = next((p["model"] for p in snap["settings"]["providers"] if p["id"] == default), None)
+    seen = {e["time"] for e in traffic()}
+    recipe = parsed = None
+    errors, sent = [], {}
+    started = time.time()
+    try:
+        recipe = m.import_ai(gold["url"])
+        save(out / "recipe.json", recipe)
+        # traffic-tail keeps 5 entries and one run makes 4, so collect after each stage.
+        sent.update((e["time"], e) for e in traffic() if e["time"] not in seen)
+        parsed = m.parse([i["note"] for i in recipe["recipeIngredient"]])
+        save(out / "parsed.json", parsed)
+    except Exception as e:
+        errors.append(f"{type(e).__name__}: {e}"[:300])
+    seconds = round(time.time() - started)
+    sent.update((e["time"], e) for e in traffic() if e["time"] not in seen)
+    save(out / "traffic.json", list(sent.values()))
+    for command in ("mealie-logs", "ollama-log"):
+        (out / f"{command}.txt").write_text(ssh(command), encoding="utf-8")
+
+    results = {"build": score.build(to_build(recipe) if recipe else None, gold),
+               "enrich": score.enrich(to_enrich(recipe) if recipe else None, gold),
+               "parse": score.parse(to_parse(parsed) if parsed else None, gold)}
+    row = {"run": out.name, "label": label, "recipe": name, "model": model, "seconds": seconds,
+           "model_calls": len(sent), "errors": errors,
+           **{s: list(results[s][:2]) for s in STEPS}}
+    save(out / "score.json", {**row, "issues": {s: results[s][2] for s in STEPS}})
+    with open(RUNS / "history.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    if recipe and not keep:
+        m.delete(recipe["slug"])
+    print(f"{out.name} {model} {seconds}s calls={len(sent)} "
+          + " ".join(f"{s} {row[s][0]}/{row[s][1]}" for s in STEPS), *errors, flush=True)
+    if not sent:
+        raise SystemExit("No proxy traffic for this run: not verified. Check the proxy and the tunnel.")
+    return row, results
 
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gold", type=Path, default=HERE / "fixtures" / "chili.json")
+    ap.add_argument("--label", required=True)
+    ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--recipes", nargs="+", default=["chili", "cipate"])
     ap.add_argument("--keep", action="store_true")
     a = ap.parse_args()
-    gold = json.loads(a.gold.read_text(encoding="utf-8"))
-    out = RUNS / time.strftime("%Y%m%d-%H%M%S")
     m = Mealie()
-    out.mkdir(parents=True)
-    save(out / "settings.json", m.snapshot())
-
-    recipe = parsed = None
-    try:
-        recipe = m.import_ai(gold["url"])
-        save(out / "recipe.json", recipe)
-        parsed = m.parse([i["text"] for i in gold["ingredients"]])
-        save(out / "parsed.json", parsed)
-    except Exception as e:
-        print("FAILED:", e)
-    finally:
-        # traffic-tail only has data if Mealie's provider points at the proxy (:11435).
-        for command in ("mealie-logs", "ollama-log", "traffic-tail"):
-            (out / f"{command}.log").write_text(ssh(command), encoding="utf-8")
-
-    for name, (got, total, issues) in (
-            ("build", score.build(to_model_shape(recipe) if recipe else None, gold)),
-            ("enrich", score.enrich(to_enrich_shape(recipe) if recipe else None, gold)),
-            ("parse", score.parse(to_parse_shape(parsed) if parsed else None, gold))):
-        print(f"{name}: {got}/{total}")
-        for x in issues:
-            print("   -", x[:170])
-    print("saved:", out)
-    if recipe and not a.keep:
-        m.delete(recipe["slug"])
+    for name in a.recipes:
+        rows = [one_run(m, name, a.label, a.keep) for _ in range(a.runs)]
+        print(f"MEAN {a.label} {name}:", " ".join(
+            f"{s} {sum(r[0][s][0] for r in rows) / len(rows):.1f}/{rows[0][0][s][1]}" for s in STEPS))
+        for s in STEPS:
+            for issue in rows[-1][1][s][2][:6]:
+                print("   ", s, issue[:150], flush=True)
 
 
 if __name__ == "__main__":
