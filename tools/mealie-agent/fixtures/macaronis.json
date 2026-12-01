@@ -1,0 +1,97 @@
+{
+ "url": "https://www.ricardocuisine.com/recettes/9325-salade-de-macaronis-classique",
+ "name": "Salade de macaronis classique",
+ "description": "La salade qui rappellera celle de votre mère ? C’est celle-ci ! Faite de pâtes, de poivrons rouges et de céleri, cete recettes peut être préparée à l’avance afin que les ingrédients s’imprègnent de saveurs. Avec ses jolies couleurs, elle garnit bien la table de victuailles et fait consensus auprès de toute la famille. Un plat qu’on apprécie aussi en reste le lendemain.",
+ "yield": "6",
+ "total_time": 25,
+ "prep_time": 15,
+ "perform_time": 10,
+ "ingredients": [
+  {
+   "title": null,
+   "text": "450 g (1 lb) de macaronis"
+  },
+  {
+   "title": null,
+   "text": "180 ml (3/4 tasse) de mayonnaise"
+  },
+  {
+   "title": null,
+   "text": "2 oignons verts, émincés"
+  },
+  {
+   "title": null,
+   "text": "1 poivron rouge, épépiné et coupé en dés"
+  },
+  {
+   "title": null,
+   "text": "1 branche de céleri, coupée en dés"
+  }
+ ],
+ "instructions": [
+  {
+   "title": null,
+   "text": "Dans une grande casserole d’eau bouillante salée,\ncuire les macaronis <i>al dente</i>. Égoutter et rincer à l’eau froide.\nDéposer dans un grand bol."
+  },
+  {
+   "title": null,
+   "text": "Ajouter le reste des ingrédients. Saler, poivrer et\nbien mélanger."
+  }
+ ],
+ "notes": [],
+ "enrich": [
+  {
+   "ingredients": [
+    1
+   ],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "duration": null
+  }
+ ],
+ "parsed": [
+  [
+   450,
+   "g",
+   "macaronis",
+   []
+  ],
+  [
+   180,
+   "ml",
+   "mayonnaise",
+   []
+  ],
+  [
+   2,
+   "",
+   "oignons verts",
+   [
+    "émincés"
+   ]
+  ],
+  [
+   1,
+   "",
+   "poivron rouge",
+   [
+    "épépiné"
+   ]
+  ],
+  [
+   1,
+   "branche|branches",
+   "céleri",
+   [
+    "coupée"
+   ]
+  ]
+ ]
+}

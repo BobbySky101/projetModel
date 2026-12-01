@@ -1,0 +1,203 @@
+{
+ "url": "https://www.ricardocuisine.com/recettes/11317-carottes-roties-et-bifteck-grille-vinaigrette-au-cari",
+ "name": "Carottes rôties et bifteck grillé, vinaigrette au cari",
+ "description": "Cette recette met les carottes en valeur avec simplicité et gourmandise. En conservant une partie de leurs fanes, on offre une présentation rustique. Sur une base de labneh, on ajoute les légumes rôtis et légèrement sucrés puis une vinaigrette à l’échalote et au cari, ce qui crée une belle alliance de saveurs. On choisit un contre-filet pour les accompagner, qu’on arrose du reste de la vinaigrette.",
+ "yield": "4",
+ "total_time": 55,
+ "prep_time": 25,
+ "perform_time": 30,
+ "ingredients": [
+  {
+   "title": null,
+   "text": "2 biftecks de contre-filet de boeuf de 2,5 cm (1 po) d’épaisseur"
+  },
+  {
+   "title": null,
+   "text": "2 échalotes françaises, hachées finement"
+  },
+  {
+   "title": null,
+   "text": "60 ml (1/4 tasse) d’huile d’olive"
+  },
+  {
+   "title": null,
+   "text": "10 ml (2 c. à thé) de poudre de cari"
+  },
+  {
+   "title": null,
+   "text": "20 ml (4 c. à thé) de jus de lime ou de citron"
+  },
+  {
+   "title": null,
+   "text": "10 ml (2 c. à thé) de miel"
+  },
+  {
+   "title": null,
+   "text": "675 g (1 1/2 lb) de carottes fanes, lavées"
+  },
+  {
+   "title": null,
+   "text": "30 ml (2 c. à soupe) de beurre, coupé en dés"
+  },
+  {
+   "title": null,
+   "text": "250 ml (1 tasse) de labneh"
+  },
+  {
+   "title": null,
+   "text": "30 ml (2 c. à soupe) de ciboulette ciselée"
+  }
+ ],
+ "instructions": [
+  {
+   "title": null,
+   "text": "Déposer les biftecks sur une assiette. Saler et poivrer la viande de chaque côté. Huiler la viande. Laisser tempérer 30 minutes."
+  },
+  {
+   "title": null,
+   "text": "Dans une petite casserole à feu moyen, cuire les échalotes dans l’huile 5 minutes ou jusqu’à ce qu’elles commencent à dorer. Ajouter le cari et poursuivre la cuisson 30 secondes en remuant constamment à la cuillère de bois. Retirer du feu. Ajouter le jus de lime et le miel. Saler, poivrer et mélanger. Transvider dans un bol et laisser tiédir."
+  },
+  {
+   "title": null,
+   "text": "Préchauffer le barbecue à puissance élevée. Huiler la grille."
+  },
+  {
+   "title": null,
+   "text": "Sur un plan de travail, couper les fanes des carottes en conservant 2,5 cm (1 po) de longueur."
+  },
+  {
+   "title": null,
+   "text": "Sur une grande feuille de papier d’aluminium, déposer les carottes. Y répartir les dés de beurre. Saler et poivrer. Couvrir d’une deuxième feuille et fermer hermétiquement en papillote en rabattant les côtés."
+  },
+  {
+   "title": null,
+   "text": "Déposer la papillote sur un côté du barbecue. Fermer le couvercle et cuire 15 minutes ou jusqu’à ce que les carottes soient cuites, en retournant la papillote à mi-cuisson. En même temps, griller la viande 3 minutes de chaque côté pour une cuisson saignante ou jusqu’au degré de cuisson désiré. Déposer sur une autre assiette et laisser reposer 5 minutes."
+  },
+  {
+   "title": null,
+   "text": "Sur un plan de travail, trancher la viande. Sur une grande assiette de service, étaler le labneh sur toute la surface. Y répartir les carottes. Garnir de la ciboulette. Arroser de la moitié de la vinaigrette au cari. Accompagner de la viande et du reste de la vinaigrette."
+  }
+ ],
+ "notes": [],
+ "enrich": [
+  {
+   "ingredients": [
+    1
+   ],
+   "duration": 30
+  },
+  {
+   "ingredients": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "duration": 5
+  },
+  {
+   "ingredients": [],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    7
+   ],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    7,
+    8
+   ],
+   "duration": null
+  },
+  {
+   "ingredients": [
+    1,
+    7
+   ],
+   "duration": 15
+  },
+  {
+   "ingredients": [
+    1,
+    7,
+    9,
+    10
+   ],
+   "duration": null
+  }
+ ],
+ "parsed": [
+  [
+   2,
+   "",
+   "biftecks de contre-filet de boeuf|bifteck de contre-filet de boeuf",
+   [
+    "2,5 cm"
+   ]
+  ],
+  [
+   2,
+   "",
+   "échalotes françaises|échalotes",
+   [
+    "haché"
+   ]
+  ],
+  [
+   60,
+   "ml",
+   "huile d'olive",
+   []
+  ],
+  [
+   10,
+   "ml",
+   "poudre de cari",
+   []
+  ],
+  [
+   20,
+   "ml",
+   "jus de lime|jus de lime ou de citron",
+   []
+  ],
+  [
+   10,
+   "ml",
+   "miel",
+   []
+  ],
+  [
+   675,
+   "g",
+   "carottes fanes|carottes",
+   [
+    "lavées"
+   ]
+  ],
+  [
+   30,
+   "ml",
+   "beurre",
+   [
+    "coupé en dés"
+   ]
+  ],
+  [
+   250,
+   "ml",
+   "labneh",
+   []
+  ],
+  [
+   30,
+   "ml",
+   "ciboulette|ciboulette ciselée",
+   []
+  ]
+ ]
+}
