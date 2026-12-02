@@ -307,7 +307,15 @@ The user's design: AI-off URL import, take the ingredient lines, parse them with
 - Dry runs (verified, no recipe created): carottes sent 2 of 10 lines to the model (6 s), lentilles 2 of 11 (3 s). The model fixed "1,25 litre de bouillon de poulet". It still gives "Sel et poivre" no food and cuts "biftecks de contre-filet de boeuf" to "biftecks", which would be created as a food.
 - First real run (verified, user's request): lentil soup 336, imported as `soupe-aux-lentilles-rouges-a-l-indienne` (in `created.json`). 9 lines by plain code, 2 by the model (2 s). 10 of 11 lines saved with a food, "Sel et poivre" as text. Foods created: "gingembre frais", "poudre de cari". `referenceId`s kept; steps got new ids as before.
 
-## Where things stand (read this to resume)
+## Current process (2026-12-01)
+
+Recipes are imported with `import_recipe.py` (see "hybrid import command" above). Mealie's own AI import and the tuning loop are no longer used.
+
+Files the process needs: `import_recipe.py`, `regex_parse.py`, `direct.py`, `writeback.py`, `mealie_api.py`, `prompts/parse-recipe-ingredients-neutral.txt`, and in the git-ignored `runs/`: `created.json`, `created_foods.json`, `recipe-backup-*`. For testing: `fixtures/`, `score.py`, `test_parse.py`, `direct.py run` and `probe`.
+
+Removed on 2026-12-01 (last version in commit `3186bba`): `loop.py`, `rescore.py`, `inspect_runs.py`, `run_chain.sh`, `parse_lines.py`, `test_score.py`, the build, enrich and leaked parser prompts, `tools/ai-proxy/`, `tools/prompts/` and `docs/archive/mealie_prompts/`. The raw run folders in `runs/` were deleted; `runs/backup-20261130-214755.json` (Mealie settings before the tests) was kept. The run log below keeps the old file names.
+
+## Where things stand on the tuning loop (historical, stopped)
 
 Stopped by the user on 2026-12-01 about 15:05, at the start of row 11.
 

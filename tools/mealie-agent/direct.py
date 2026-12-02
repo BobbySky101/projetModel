@@ -3,7 +3,7 @@
     python tools/mealie-agent/direct.py run CONFIG RECIPE [RUN]     # one config on one recipe
     python tools/mealie-agent/direct.py probe RECIPE N              # keyed-schema count check
 
-Lines come from runs/perline/<recipe>-lines.json (Mealie's AI-off import). CONFIGS below
+Lines come from fixtures/<recipe>.json (the same lines as Mealie's AI-off import). CONFIGS below
 says what each config changes. Raw requests and replies go to runs/direct/.
 """
 import json
@@ -12,8 +12,6 @@ import time
 from pathlib import Path
 
 import requests
-
-import score
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "runs" / "direct"
@@ -102,14 +100,21 @@ def to_score(items):
 
 def full_rows(items, gold):
     """Lines with every check right: the primary measure."""
+    import score  # test commands only: the import process does not need it
     bad = {int(i.split(":")[0].split()[1]) for i in score.parse(to_score(items), gold)[2] if i.startswith("row ")}
     return len(gold["parsed"]) - len(bad)
 
 
+def fixture_lines(recipe):
+    gold = json.loads((HERE / "fixtures" / f"{recipe}.json").read_text(encoding="utf-8"))
+    return [" ".join(i["text"].split()) for i in gold["ingredients"]]
+
+
 def run(name, recipe, run_no="1"):
     cfg = {**BASE, **CONFIGS[name]}
+    import score
     gold = json.loads((HERE / "fixtures" / f"{recipe}.json").read_text(encoding="utf-8"))
-    lines = json.loads((HERE / "runs" / "perline" / f"{recipe}-lines.json").read_text(encoding="utf-8"))
+    lines = fixture_lines(recipe)
     items, raws = parse(cfg, lines)
     seconds = sum(r["seconds"] for r in raws)
     pts = score.parse(to_score(items), gold) if items else (0, 1, ["no result: " + str(raws[-1]["count_error"])])
@@ -127,7 +132,7 @@ def run(name, recipe, run_no="1"):
 
 def probe(recipe, n):
     cfg = {**BASE, "temperature": 1}  # randomness on purpose: does the schema still hold the count?
-    lines = json.loads((HERE / "runs" / "perline" / f"{recipe}-lines.json").read_text(encoding="utf-8"))
+    lines = fixture_lines(recipe)
     for k in range(int(n)):
         items, raws = parse(cfg, lines)
         print(f"probe {recipe} {k + 1}: {'21 of 21 keys' if items else raws[0]['count_error']}, "

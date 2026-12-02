@@ -391,4 +391,5 @@ Server Operational
 Phase 2 Complete
 Phase 3 Ready to Begin
 Flyer price trial started 2026-11-30 (tools/flyer, Metro, typed by hand)
+Recipe import into Mealie working 2026-12-01 (tools/mealie-agent/import_recipe.py: normal import, plain-code parser, local model for doubtful lines)
 ```

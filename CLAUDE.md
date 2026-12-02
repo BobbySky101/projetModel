@@ -21,12 +21,10 @@ The workstation runs Windows and PowerShell. The AI server runs Ubuntu 26.04 wit
 | `src/modules/recipe_manager/__init__.py` | Loads `.env` on import, and needs `RECIPE_API_KEY` (see [Configuration](#configuration)). |
 | `src/note` | Scratch list of API links (Spoonacular, epiceries.ca, Mealie demo). Not code. |
 | `tests/` | `test_router.py` (mocks, offline), `test_ollama_client.py` (needs a live server), `test_recipe_service.py` (not collected by pytest). |
-| `tools/ai-proxy/` | Python scripts that run **on the AI server**, not in the package: `proxy.py` (logs Mealie to Ollama traffic), `replay.py`, `parse_eval.py`. Their paths are hard-coded to a Linux home directory. |
+| `tools/mealie-agent/` | Recipe import into Mealie, run from the workstation: `import_recipe.py` (the command), `regex_parse.py`, `direct.py` (local model call), `writeback.py`, `mealie_api.py`. Fixtures and `test_parse.py` for testing. `runs/` is git-ignored. See `docs/meal-planner/import-agent.md`. |
 | `tools/flyer/` | Standalone trial: hand-typed weekly Metro flyer deals (`flyer.py new`, `check`, `show`). Runs on the workstation. Data is git-ignored. |
-| `tools/prompts/parse-ingredients.txt` | Ingredient-parser system prompt, used by `parse_eval.py`. |
 | `docs/` | Server, network, security and meal-planner documentation. `docs/current-state.md` is the status snapshot. |
 | `docs/meal-planner/mealie-findings.md` | What was verified and documented about Mealie. Use it for claims about Mealie. |
-| `docs/archive/mealie_prompts/` | Archived Mealie prompt versions. |
 | `ROADMAP/` | Phase plans (`PHASE1.md`, `PHASE2.md`, `ROADMAP.md`). |
 | `.github/agents/LocalAssistant.agent.md` | A read-only persona for a local Ollama assistant. It is **not** an instruction for Claude. |
 
@@ -110,10 +108,10 @@ These come from reading the code. Verify them before fixing.
 
 ## Mealie and Ollama investigation
 
-The meal planner is evaluating [Mealie](https://mealie.io) as its recipe front end, with Ollama behind it as the AI provider.
+The meal planner uses [Mealie](https://mealie.io) as its recipe front end. Mealie's own "Import with AI" was tested and dropped (2026-12-01). Recipes are imported with `tools/mealie-agent/import_recipe.py URL [--dry-run]`: Mealie's normal URL import, then each ingredient line parsed by plain code, with only doubtful lines sent to `qwen3.5:4b` on Ollama, then the result saved through Mealie's API. It needs the Mealie tunnel and `MEALIE_TOKEN` in `.env`. Results and decisions are in `docs/meal-planner/import-agent.md`.
 
-- `tools/ai-proxy/proxy.py` runs on the server, listens on `127.0.0.1:11435`, and forwards to Ollama on `:11434`. It writes every request and response to `traffic.jsonl`, which can contain recipe text. It also sets `reasoning_effort="none"` on Qwen chat requests.
-- `parse_eval.py` runs an ingredient-parser prompt over a 21-line fixture, in batch and single-line modes, and scores the output. Run it from the workstation with `Get-Content -Encoding utf8 tools\prompts\parse-ingredients.txt | ssh ai-helper parse-eval`. The `ai-helper` SSH alias and the `parse-eval` command are described in `docs/meal-planner/ai-server-setup.md` and `docs/meal-planner/ai-experiments.md`.
+- Offline test: `python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py`.
+- The logging proxy and `parse_eval.py` used for the Mealie AI tests were removed from the repo (last version in commit `3186bba`). A copy may still be on the server in `~/ai-proxy/`.
 - Documentation and verification are kept apart. Read `docs/meal-planner/mealie-findings.md` before stating a Mealie fact. Label each claim as verified, documented or unverified.
 
 ## Conventions
@@ -130,4 +128,4 @@ The meal planner is evaluating [Mealie](https://mealie.io) as its recipe front e
 - Before changing the Ollama client or router, read `tests/test_router.py` to see the mock pattern. Run it offline. `test_ollama_client.py` needs a live server, so mark results as "not run" if the server is unreachable.
 - The README's "Known issues" list and this file should agree. If you fix one of the issues above, update both.
 - Do not assume the server is reachable. Check `OLLAMA_HOST` in `.env` first.
-- Keep server-side scripts in `tools/ai-proxy/` separate from the package under `src/`. They use Linux paths and are not importable.
+- `tools/mealie-agent/` is not part of the package under `src/`. Run its scripts from the repo root with the venv's Python.

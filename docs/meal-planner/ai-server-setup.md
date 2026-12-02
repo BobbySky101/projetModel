@@ -86,7 +86,7 @@ An AI assistant working in this project can run a fixed list of server commands,
 
 ## Debugging proxy
 
-Mealie's logs show errors but not the requests it sends. To see the full prompts and responses, the scripts in `tools/ai-proxy/` act as a logging proxy:
+Mealie's logs show errors but not the requests it sends. To see the full prompts and responses, the scripts that were in `tools/ai-proxy/` act as a logging proxy. They were removed from the repo on 2026-12-01, when Mealie's AI import was dropped; the last version is in commit `3186bba` (`git show 3186bba:tools/ai-proxy/proxy.py`):
 
 - `proxy.py` listens on `127.0.0.1:11435`, logs each request and response to `~/ai-proxy/traffic.jsonl`, and forwards to Ollama. For Qwen models it adds `reasoning_effort: "none"` to chat requests.
 - `replay.py` replays the last chat request with three variants (as-is, reasoning off, llama3.2) and saves the outputs to `~/ai-proxy/out-*.json`.
