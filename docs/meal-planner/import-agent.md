@@ -254,6 +254,59 @@ One import per recipe with AI off, one with AI on (default provider set, proxy r
 - **Not a model error:** the model answered "mélange 4 épices" and Mealie replaced it with its catalogue's "mélange cinq épices" (proxy traffic and response compared, one line). `score.py` charges it to the model.
 - The user's two test recipes were kept at the user's request: `cipate-de-ricardo` and `chili-a-la-viande-chili-con-carne-le-meilleur-1` (both in `created.json`).
 
+### 2026-12-01: normal import, then parse `recipeIngredient` outside Mealie and write it back
+
+The user's design: AI-off URL import, take the ingredient lines, parse them with the local model called directly (`direct.py`, Ollama `/api/chat`), merge the result into the recipe, update the recipe (`writeback.py`). A plain-code parser (`regex_parse.py`) was added as a baseline, with the user's approval. Mealie's AI settings and prompts were not used.
+
+**Count.** The output schema requires one key per line ("1" to "21"). With `qwen3.5:4b` at temperature 1, the count was right in 10 of 10 calls. Verified only for this model and Ollama 0.40.17.
+
+**Screen** (chili and cipate, 42 lines, a line counts only if quantity, unit, food, note and substitutes are all right):
+
+| Config | Change from base | Lines right /42 | Time per recipe |
+|---|---|---|---|
+| R | plain code, no model | 41 | instant |
+| A | base: `qwen3.5:4b`, temperature 0, neutral parser prompt, keyed schema | 41 (2 identical runs) | 23 s |
+| B | temperature 0.2 | 40, 41, 41 | 23 s |
+| C | temperature 1 | 38, 36, 37 | 23 s |
+| D | short prompt (`parse-short.txt`) | 36 (2 identical runs) | 25 to 31 s |
+| E | one line per call | 37 (2 identical runs) | 43 s |
+| F | `llama3.2` | 28, 29 | 16 s |
+| G | `gemma3:4b` | 36 (2 identical runs) | 22 s |
+| H | `qwen2.5:7b` | 38, 36 | 30 s |
+
+- The plain-code parser was written after these recipes' answers had been seen. Two general bugs were fixed after its first run (a leading "1/2" read as 1, "500 ml à 625 ml"). Its rules were then frozen.
+- Config I (a prompt fix from the failures) was skipped: A's only error is one copy slip ("épépiné" written "épiné").
+- Tie at 41. The rule fixed beforehand gives the tie to the faster, the plain code.
+
+**Holdout** (45 lines never used for tuning: carottes, macaronis, and two new recipes, red lentil soup 336 and molasses spice cake 10105, with answers written before any model call; lines read with `test-scrape-url`, which creates no recipe):
+
+| Recipe | Plain code | `qwen3.5:4b` (A) |
+|---|---|---|
+| carottes | 9/10 ("2,5 cm" split at the comma) | 9/10 (food cut to "biftecks") |
+| macaronis | 5/5 | 5/5 |
+| lentilles | 10/11 ("litre" missing from its unit list) | 10/11 ("Sel et poivre" with no food) |
+| melasse | 19/19 | 19/19 |
+
+- Tie again, 43 of 45. Neither generalises worse than on the tuning recipes. The neutral prompt still mentions "2 oignons", which appears in three of the recipes (weak leak).
+
+**Write-back** (plain-code result, on the two kept test recipes only, backup of each in `runs/recipe-backup-*`):
+- PATCH with only `recipeIngredient` changes the ingredients and keeps every `referenceId`, but Mealie gives every step a new `id` (text, titles and times unchanged). Verified on cipate with one changed line, then restored.
+- Food matching: exact name, plural or alias after normalising, then (user decision) the longest catalogue food that starts the name, the rest going to the note ("farine tout usage" + "non blanchie"). Refused when the rest starts with "de" or "à". A first version of this rule matched "pommes de terre" to "pomme" and was corrected before any write.
+- 9 foods created, listed in `runs/created_foods.json`: cubes de veau à ragoût, grains de poivre noir moulus, lard salé, pommes de terre à chair jaune, rôti de palette de boeuf désossé, grains de maïs surgelés, petit oignon rouge, piment ancho moulu, sucre. No unit created.
+- Result, read back: cipate 20 of 21 lines with a food and 17 with a unit, chili 20 and 18. `originalText` keeps the source line on all 42. Unlinked: "mélange 4 épices moulu" (digit) and the coriander line (over 6 words), both kept in the note.
+- Display quirks from the catalogue, not the parse: 1.4 kg shows as "1 ²/₅ kilogrammes" (the unit is set to fractions), and "boîte" shows its plural as "cannes".
+- The user's own chili was not touched. Mealie's AI was found turned on (default provider `Ollama`, via the stopped proxy) after Claude's last restore at 15:52. Claude did not change it.
+
+### 2026-12-01: hybrid import command, `import_recipe.py`
+
+    python tools/mealie-agent/import_recipe.py URL --dry-run   # test-scrape-url, parse, show; creates nothing
+    python tools/mealie-agent/import_recipe.py URL             # normal import, parse, create missing foods, save
+
+- Plain code (`regex_parse.py`) parses every line. A line is sent to `qwen3.5:4b` (temperature 0, neutral prompt, one key per line, one call for all such lines) when the plain-code result has no food, no quantity while the line starts with a number, a digit in the food, a decimal comma inside the line, a food starting with a unit word, more than 6 words, "ou", or a parenthesis.
+- Then `writeback.apply` (same food rule as the write-back test) creates missing foods and saves.
+- Dry runs (verified, no recipe created): carottes sent 2 of 10 lines to the model (6 s), lentilles 2 of 11 (3 s). The model fixed "1,25 litre de bouillon de poulet". It still gives "Sel et poivre" no food and cuts "biftecks de contre-filet de boeuf" to "biftecks", which would be created as a food.
+- First real run (verified, user's request): lentil soup 336, imported as `soupe-aux-lentilles-rouges-a-l-indienne` (in `created.json`). 9 lines by plain code, 2 by the model (2 s). 10 of 11 lines saved with a food, "Sel et poivre" as text. Foods created: "gingembre frais", "poudre de cari". `referenceId`s kept; steps got new ids as before.
+
 ## Where things stand (read this to resume)
 
 Stopped by the user on 2026-12-01 about 15:05, at the start of row 11.
