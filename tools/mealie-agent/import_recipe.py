@@ -2,6 +2,10 @@
 
     python tools/mealie-agent/import_recipe.py URL --dry-run   # read the page, parse, show; create nothing
     python tools/mealie-agent/import_recipe.py URL             # import, parse, create missing foods, save
+    python tools/mealie-agent/import_recipe.py --file urls.txt [--dry-run]   # one URL per line, # = comment
+
+Several URLs: each is handled on its own, a failure does not stop the list, and a page already in
+Mealie (same orgURL, query ignored) is skipped. A summary is printed at the end.
 
 1. Mealie's normal URL import (no AI). With --dry-run, test-scrape-url instead, which creates nothing.
 2. Each ingredient line goes through regex_parse.py. A line it may have misread (see doubtful) goes,
@@ -66,31 +70,84 @@ def parse(lines):
     return items
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser()
-    ap.add_argument("url")
-    ap.add_argument("--dry-run", action="store_true")
-    a = ap.parse_args()
-    m = Mealie()
-    if a.dry_run:
-        page = m.call("POST", "/api/recipes/test-scrape-url", timeout=120, json={"url": a.url, "useOpenAI": False})
+class Skip(Exception):
+    """This URL cannot or should not be imported. Nothing was created for it."""
+
+
+def same_page(url):
+    """Compare URLs without query, fragment or final slash: "...burgers?exclusive=1" is "...burgers"."""
+    return url.split("#")[0].split("?")[0].rstrip("/").lower()
+
+
+def import_one(m, url, dry_run, known):
+    """Import one URL. Returns the slug (or "(dry run)"). Raises Skip when nothing was created."""
+    if same_page(url) in known:
+        raise Skip(f"already in Mealie as {known[same_page(url)]}")
+    # Read the page first, creating nothing: Mealie answers with a plain sentence, not a recipe, when it
+    # cannot read one (verified 2026-12-01 on a subscriber-only Ricardo recipe, whose page data has no
+    # ingredients or steps).
+    page = m.call("POST", "/api/recipes/test-scrape-url", timeout=120, json={"url": url, "useOpenAI": False})
+    if not isinstance(page, dict):
+        hint = (" Subscriber-only recipes (?exclusive=1 on Ricardo) do not include their ingredients."
+                if "exclusive" in url.lower() else "")
+        raise Skip(f"Mealie could not read a recipe on this page: {page}.{hint}")
+    if not page.get("recipeIngredient"):
+        raise Skip(f"{page.get('name')}: the page has no ingredient list")
+    if dry_run:
         lines = [" ".join(x.split()) for x in page.get("recipeIngredient") or []]
         recipe = {"slug": "(dry run)", "recipeIngredient": [{"note": x, "originalText": None} for x in lines]}
         print(f"{page.get('name')}: {len(lines)} ingredient lines (dry run, nothing created)")
     else:
         slug = m.call("POST", "/api/recipes/create/url", timeout=300,
-                      json={"url": a.url, "includeTags": False, "includeCategories": False})
+                      json={"url": url, "includeTags": False, "includeCategories": False})
         recipe = m.get(slug)
         save(CREATED, {**m.created(), recipe["id"]: slug})
         save(RUNS / f"recipe-backup-{slug}-{time.strftime('%Y%m%d-%H%M%S')}.json", recipe)
+        known[same_page(url)] = slug
         lines = [i["note"] for i in recipe["recipeIngredient"]]
         print(f"{recipe['name']}: imported as {slug}, {len(lines)} ingredient lines, "
               f"{len(recipe['recipeInstructions'])} steps")
-    if not lines:
-        raise SystemExit("no ingredient lines found: nothing to parse")
     items = parse(lines)
-    writeback.apply(m, recipe, items, write=not a.dry_run)
+    writeback.apply(m, recipe, items, write=not dry_run)
+    return recipe["slug"]
+
+
+def read_list(path):
+    """One URL per line. Blank lines and lines starting with # are ignored."""
+    text = open(path, encoding="utf-8-sig").read()
+    return [x.strip() for x in text.splitlines() if x.strip() and not x.strip().startswith("#")]
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("url", nargs="*", help="recipe URLs")
+    ap.add_argument("--file", help="text file with one URL per line (# starts a comment)")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    urls = a.url + (read_list(a.file) if a.file else [])
+    if not urls:
+        ap.error("give at least one URL, or --file")
+    m = Mealie()
+    known = {same_page(r["orgURL"]): r["slug"]
+             for r in m.call("GET", "/api/recipes?perPage=-1")["items"] if r.get("orgURL")}
+    results = []
+    for n, url in enumerate(urls, 1):
+        print(f"\n=== {n}/{len(urls)} {url}", flush=True)
+        try:
+            results.append(("imported" if not a.dry_run else "dry run", url, import_one(m, url, a.dry_run, known)))
+        except Skip as e:
+            print("skipped:", e)
+            results.append(("skipped", url, str(e)))
+        except (Exception, SystemExit) as e:  # one bad recipe must not stop the list
+            print("FAILED:", e)
+            results.append(("failed", url, str(e)[:200]))
+    if len(urls) > 1:
+        print("\nSummary")
+        for status, url, detail in results:
+            print(f"  {status:9} {url}  {detail}")
+    if any(r[0] == "failed" for r in results):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
