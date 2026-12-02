@@ -1,0 +1,9 @@
+Split each numbered recipe ingredient line into fields. Return one entry per number.
+
+- quantity: the first amount, as a number ("1 1/2" is 1.5, "1/2" is 0.5, "2,5" is 2.5). For a range, the lower number. null if the line has no amount.
+- unit: the unit written right after that amount, copied as written (g, ml, tasse, c. à soupe, boîte, gousses...). Empty if there is none.
+- food: the ingredient's name, copied from the line, without the amount, the unit, "de", "d'", or the preparation.
+- note: everything else from the line, copied: other measures in parentheses, preparation, size.
+- substitutes: only foods the line itself offers as an alternative with "ou" or "or". Usually empty.
+
+Copy words exactly as written. Do not translate, correct or invent.

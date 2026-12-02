@@ -127,31 +127,161 @@ Row 3 rerun complete (6 runs per recipe). The baseline rerun was interrupted in 
 - Chili: row 3 **silently lost ingredients in 2 of 6 runs** (18 and 13 of 21, Mealie reports no error) and the parser refused 1 of 6 (sent 21, got 20). Baseline chili kept 21 of 21 in 3 of 3.
 - The folder `runs/20261130-224335-chili` is the interrupted run. It has no score and `rescore.py` ignores it.
 
+### 2026-12-01: row 3 decided, kept (provisionally)
+
+The baseline rerun (3 more runs per recipe) completes 6 against 6. Mean, all 6 runs:
+
+| Step | Baseline chili | Row 3 chili | Baseline cipate | Row 3 cipate |
+|---|---|---|---|---|
+| build | 55.7/66 | 60.7 | 34.2/73 | 66.2 |
+| enrich | 11.0/24 | 15.2 | 17.5/40 | 26.0 |
+| parse | 64.3/106 | 73.7 | 14.5/106 | 86.8 |
+
+- Every step is higher on each recipe and pooled, so pooled or per-recipe gives the same answer.
+- Wrong ingredient count saved: baseline 3 of 12 runs (3, 24, 3 of 21), row 3 2 of 12 (18, 13). Neither is safe. A hard "no lost ingredient" rule would reject both.
+- Parser 500: baseline 7 of 12, row 3 1 of 12.
+- Caveat: the first 3 baseline runs and all row 3 runs are from 11-30, the other baseline runs from 12-01. The same baseline scored lower on 12-01 (chili build 48.7 against 62.7). On 11-30 runs alone, row 3 is lower on chili build and parse. Cause of the difference unknown (Mealie's container had been restarted). Row 4 replicates row 3's build today.
+
+### 2026-12-01: row 4, candidate build + enrich prompts, `qwen3.5:4b`: not kept, user decision pending
+
+6 runs per recipe, all on 12-01. The parser prompt is the default. Compared with row 3 (6 runs, 11-30):
+
+| Step | Row 3 chili | Row 4 chili | Row 3 cipate | Row 4 cipate |
+|---|---|---|---|---|
+| build | 60.7/66 | 62.5 | 66.2/73 | 64.3 |
+| enrich | 15.2/24 | 17.0 | 26.0/40 | 36.5 |
+| parse | 73.7/106 | 93.5 | 86.8/106 | 75.3 |
+
+- Enrich is better on both recipes. Pooled build is 126.8 against 126.9, and the cipate build and parse means are lower, so the keep rule as written rejects it. The enrich prompt runs after build and is not an input to the parser, so the differences on those steps cannot come from it (reasoning, not tested). The user decides whether the rule should judge only the steps a change can affect.
+- Build replicates row 3 on the same day as the second half of the baseline (chili 62.5 against 48.7, cipate 64.3 against 26.0). The day difference does not explain the row 3 gain.
+- Saved ingredient count right in 12 of 12 runs. Parser 500 in 1 of 12.
+- Build defects seen: chili steps split into 21 and 15 (2 of 6 runs), section title repeated on every item and literal "null" titles (cipate), notes altered.
+- Row 5 therefore starts from row 3 (enrich default).
+
+### 2026-12-01: row 5, candidate build + parser prompts (enrich default), `qwen3.5:4b`: not kept, parser examples contaminated
+
+6 runs per recipe. Row 3 (default parser, 11-30) for comparison:
+
+| Step | Row 3 chili | Row 5 chili | Row 3 cipate | Row 5 cipate |
+|---|---|---|---|---|
+| build | 60.7/66 | 63.7 | 66.2/73 | 69.0 |
+| enrich | 15.2/24 | 13.5 | 26.0/40 | 28.3 |
+| parse | 73.7/106 | 105.7 | 86.8/106 | 102.2 |
+
+- Passes the pooled rule (build 132.7 against 126.9, enrich 41.8 against 41.2, parse 207.9 against 160.5). Fails the per-recipe reading on chili enrich, which runs before the parser.
+- Saved ingredient count right 12 of 12, parser 500 in 0 of 12.
+- **The parse score is not clean.** The prompt's examples quote the chili's own lines (onions and beans exactly, bacon nearly), and the garlic examples resemble both recipes. The prompt was written with the answers in view. Row 6 repeats it with examples whose foods are in none of the four fixtures.
+
+### 2026-12-01: row 6, candidate build + neutral-example parser prompts, `qwen3.5:4b`: kept (provisionally)
+
+Same parser prompt as row 5, except that the examples use foods in none of the fixtures (`prompts/parse-recipe-ingredients-neutral.txt`). 6 runs per recipe.
+
+| Step | Chili | Cipate | Pooled | Row 3 pooled |
+|---|---|---|---|---|
+| build | 60.0/66 | 68.3/73 | 128.3 | 126.9 |
+| enrich | 14.3/24 | 29.3/40 | 43.6 | 41.2 |
+| parse | 103.7/106 | 85.5/106 | 189.2 | 160.5 |
+
+- The pooled rule keeps it. The user has not confirmed that rule, and per recipe chili build, chili enrich and cipate parse are lower.
+- Without the leaked examples the parser is a little lower (chili 105.7 to 103.7). Cipate parse is 85.5 because one run of 6 got a parser 500. The other five average 102.6. Parser 500: 1 of 12.
+- Remaining parser faults: an invented substitute repeating the second measurement, "gousses d'ail" kept whole, "Lait, pour badigeonner" and "Beurre, pour badigeonner" losing their food.
+- Saved ingredient count right 12 of 12 in row 6, 36 of 36 in rows 4, 5 and 6. Row 3 had 10 of 12 with the same build prompt.
+
+### 2026-12-01: rows 7 to 9, models with the row 6 prompts: row 9 interrupted
+
+| Row | Model | Chili build/enrich/parse | Cipate build/enrich/parse |
+|---|---|---|---|
+| 6 (6 runs) | `qwen3.5:4b` | 60.0 / 14.3 / 103.7 | 68.3 / 29.3 / 85.5 |
+| 7 (3 runs) | `qwen3.5-mealie:4b` (temperature 0) | 66 / 11 / 106 | 46 / 23 / 103 |
+| 8 (3 runs) | `gemma3:4b` | 47.7 / 4.3 / 94.7 | 52.7 / 18.3 / 96.0 |
+| 9 (3 chili, 1 cipate) | `qwen2.5:7b` | 42.3 / 12.0 / 67.7 | 46 / 19 / 96 |
+
+- Row 7: rejected by the pooled rule (build 112.0 against 128.3). Scores identical in its three runs, so it is one measurement.
+- Row 8: rejected. Row 9: incomplete, already lower on chili build.
+- **Interrupted about 14:25 by the loss of the tunnel**, during run `20261201-142531-cipate`. That run has a score (build 37, 19 of 21 ingredients), but its parse score is an outage and not a result: ignore it, although `rescore.py` counts it. Left behind, to fix when the tunnel is back: Mealie's provider model is still `qwen2.5:7b` (the reset step could not run), AI on, row 6 prompts in place, and the test recipe `cipate-de-ricardo` (id in `created.json`) not deleted.
+
+### 2026-12-01: user decisions
+
+- Keep rule: **pooled** (the two recipes added together, no step's mean lower, build higher). It judges all steps. The proposal to judge only the steps a change can affect was not explicitly accepted.
+- Hard rule: **any run that saves the wrong number of ingredients rejects the setup.** It rejects the defaults and row 3. Rows 5 and 6 pass (12 of 12).
+- `qwen2.5:7b` is dropped. Row 10: row 6 plus the candidate enrich prompt, `qwen3.5:4b`, 6 runs per recipe.
+- The row 9 leftovers were cleaned up (test recipe deleted, model back to `qwen3.5:4b`).
+
+### 2026-12-01: row 10, row 6 plus candidate enrich prompt, `qwen3.5:4b`: rejected
+
+6 runs per recipe: chili build 62.5 / enrich 17.7 / parse 65.5, cipate 65.5 / 33.7 / 74.3 (row 6: 60.0 / 14.3 / 103.7 and 68.3 / 29.3 / 85.5).
+
+- Pooled build 128.0 against 128.3, parse 139.8 against 189.2 (parser 500 in 3 of 12), enrich 51.4 against 43.6. Hard rule: one cipate run saved 8 of 21.
+- Same build and parser prompts as row 6, so row 6's parse mean was lucky. This row shows how far one configuration moves between sets.
+- Rows 4 and 10 raise enrich each time (53.5 and 51.4 against 41.2 and 43.6). Not kept by the rule.
+- **Leak in the build prompt:** "21 strings give 21 items". Both tuning recipes have 21 ingredients, so counts under this prompt are flattered. Saved counts for it: wrong in 3 of 60 runs (18, 13, 8). The "21" does not reach the parser.
+- Raw replies (verified): losses are sections skipped or the list ended early (18: the last item repeated an earlier line). The chili's extra steps are sentences split out of one `HowToStep`.
+
+### 2026-12-01: row 11, `prompts/build-recipe-complete.txt`, `qwen3.5:4b`: being run
+
+Based on row 6 (enrich default, neutral parser). One change to the build prompt: the completeness rule for ingredients is rewritten (headings do not end the list, never skip a section) and "21 strings give 21 items" is removed. Nothing in it names a test recipe's food or number.
+
+### 2026-12-01: normal import (`POST /api/recipes/create/url`), approved by the user
+
+One import per recipe with AI off, one with AI on (default provider set, proxy running). Settings restored afterwards, test recipes deleted. Raw files: `runs/normal-*`.
+
+| | Chili | Cipate |
+|---|---|---|
+| Time, AI off | 0.9 s | 0.9 s |
+| Model calls, AI off and AI on | 0 and 0 | 0 and 0 |
+| Ingredients / steps | 21/21, 6/6 | 21/21, 10/10 |
+| Build score | 60/66 | 69/73 |
+| Missing | 3 ingredient section titles, 3 notes | 2 ingredient section titles, 2 notes |
+
+- All other build checks passed on both recipes, including ingredient texts, times, name, yield and step sections.
+- With AI on, Mealie made no model call on a normal import.
+- **`enrichNonAiImports` does not exist in this v3.31.0** (verified: absent from the whole OpenAPI file and from the settings response). It was only a field Claude's `mealie_api.py` sent; removed. Claude had told the user that Mealie's settings contain it.
+- **Scorer flaw:** an answer with no links, durations or headings scores enrich 15/24 (chili) and 29/40 (cipate). Enrich means below those are worse than doing nothing: the baseline (11.0, 17.5) and row 6 on chili (14.3). Row 4 (17.0, 36.5) and row 10 (17.7, 33.7) are above on both. Compare enrich with that floor, not with zero.
+
+### 2026-12-01: one line per parser request against one list (normal-import lines)
+
+`parse_lines.py`, neutral parser prompt, `qwen3.5:4b`, lines taken from Mealie's normal import, 3 runs per mode and recipe. Nothing was saved to the recipes. Settings restored.
+
+| | Chili /106 | Cipate /106 | Pooled | Failed requests | Seconds per recipe |
+|---|---|---|---|---|---|
+| line | 104, 105, 106 (105.0) | 99, 96, 101 (98.7) | 203.7 | 1 of 126 | 42 to 53 |
+| list | 100, 102, 106 (102.7) | 104, 103, 100 (102.3) | 205.0 | 0 of 6 | 22 to 24 |
+
+- No difference in score between the modes is shown (203.7 against 205.0, 3 runs). Line mode takes about twice as long.
+- **The count mismatch also happens on a single line:** Mealie logged "Expected 1, got 2" for the one failure. The same line worked when sent again. It costs one line instead of the recipe.
+- List mode had 0 failures in 6, but earlier rows failed up to 3 of 12 on the same prompt with lines from AI builds. Six runs cannot show that the list mode is safe.
+- Remaining errors by kind: invented substitutes repeating the second amount ("1 lb"), "gousses d'ail" kept as the food (list mode), "pour badigeonner" lines given quantity 1 (line mode).
+- **Not a model error:** the model answered "mélange 4 épices" and Mealie replaced it with its catalogue's "mélange cinq épices" (proxy traffic and response compared, one line). `score.py` charges it to the model.
+- The user's two test recipes were kept at the user's request: `cipate-de-ricardo` and `chili-a-la-viande-chili-con-carne-le-meilleur-1` (both in `created.json`).
+
 ## Where things stand (read this to resume)
 
-State after the stop, verified:
+Stopped by the user on 2026-12-01 about 15:05, at the start of row 11.
 
-- No test process on the workstation, proxy stopped, no model loaded on the GPU.
-- Mealie settings and prompts are identical to the first backup (AI off, default prompts, `qwen3.5:4b`). Only the user's own chili is in the recipe list, and `created.json` is empty.
-- Added to Ollama and kept: `qwen3.5-mealie:4b`, `gemma3:4b`, `qwen2.5:7b`.
-- Raw results are in `tools/mealie-agent/runs/`, which is git-ignored and exists only on the workstation. This file holds the summary.
+Verified after the stop:
 
-Not achieved: no setup has been shown to beat the defaults on both recipes. Rows tried: 3 of 25.
+- Mealie's version, settings and prompts are identical to the first backup (AI off, default prompts, `qwen3.5:4b`). No test process on the workstation. `proxy-stop` returned 0.
+- (Later the same day: it is no longer in Mealie. Claude did not delete it.) **One orphan recipe:** `chili-a-la-viande-chili-con-carne-le-meilleur-1` (id `088bb448-caf9-4905-97cb-bd050ef96f43`, created 15:06:11). The server finished row 11's first import after the loop was stopped, so it is not in `created.json` and was **not deleted**. The user decides. The recipe without `-1` is the user's own.
+- Row 11 has **no score**. Folder `runs/20261201-150448-chili` is incomplete.
+- Raw results are in `tools/mealie-agent/runs/` (git-ignored, workstation only). This file holds the summary.
+
+Rows tried: 10 of 25 (row 11 started, no result). **No setup qualifies under both of the user's rules.** Row 6 scores above the defaults on every step, but its build prompt saved the wrong ingredient count in 3 of 60 runs (rows 3, 4, 5, 6, 10), so the hard rule rejects it. Row 6's own 12 of 12 is not proof.
 
 Known weak points in the method:
 
-- The candidate prompts were written with the simulator on chili, cipate, carottes and macaronis. Only a never-seen recipe is a clean check.
-- `qwen3.5:4b` varies a lot from run to run, so 3 runs cannot show small gains.
-- The parse score depends on build in the same run. The score counts points, so a silent ingredient loss is not penalised as much as it matters.
-- The pooled keep rule was chosen after the first row 3 results were seen. The user has not confirmed it.
+- The candidate prompts were written with the simulator on the test recipes and leaked content from them: parser examples (removed in the neutral version), and "21 strings give 21 items" in the build prompt (removed in `build-recipe-complete.txt`, untested). Other leaks have not been searched for, including in the enrich prompt. Only a never-seen recipe is a clean check.
+- Run-to-run spread is large: rows 6 and 10 share build and parser prompts and their pooled parse means are 189 and 140. The baseline differed between days.
+- Until row 10 the prompts were only swapped, not improved from the replies. Row 11 is the first change written from raw replies.
+- The parse score depends on build in the same run. Points undercount a silent ingredient loss.
+- `rescore.py` counts `20261201-142531-cipate`, whose parse score is an outage.
 
 ## Next steps
 
-1. User decisions: pooled or per-recipe keep rule; add a hard rule (any lost ingredient rejects the setup); allow temperature 0 versions of `gemma3:4b` and `qwen2.5:7b`.
-2. Restart: open the tunnel, `proxy-start` (20 s timeout), `mealie_api.py use-model qwen3.5:4b` (turns AI on), `status`, then `test`.
-3. Run 3 more baseline imports per recipe (label `baseline: default prompts, qwen3.5:4b`), then decide row 3.
-4. Planned rows: candidate enrich prompt, candidate parser prompt, temperature 0 with the best prompts, `gemma3:4b`, `qwen2.5:7b`.
+1. User: say whether the keep rule judges only the steps a change can affect.
+2. Restart: open the tunnel with `-o ServerAliveInterval=30`, `proxy-start` (20 s timeout), `use-model qwen3.5:4b` (turns AI on), push `build-recipe-complete.txt` and `parse-recipe-ingredients-neutral.txt`, `status`, `test`.
+3. Run row 11 again (6 per recipe) and look first for lost ingredients.
+4. Then, one change at a time: steps split out of one `HowToStep`, repeated or "null" section titles, parser failures (read the raw parser replies first).
 5. Check carottes, macaronis and one never-seen recipe.
 6. Finish: update `mealie-findings.md` (a count mismatch is an error, not a shift; the page does give a total time), `ai-experiments.md` (6 steps, not about 8), `ai-server-setup.md`, `current-state.md`, README and CLAUDE.md. **None of these has been updated yet.**
 
-`run_chain.sh` was for this rerun only. Nothing from this work after `346eb7e` is committed.
+`run_chain.sh` was for the first rerun only. The 2026-12-01 edits to this file and the two new prompt files are not committed.

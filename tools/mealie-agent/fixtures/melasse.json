@@ -1,0 +1,202 @@
+{
+ "url": "https://www.ricardocuisine.com/recettes/10105-gateau-aux-epices-et-a-la-melasse",
+ "note": "Parse-only holdout fixture, written 2026-12-01 before any model call on it.",
+ "ingredients": [
+  {
+   "title": null,
+   "text": "160 g (3/4 tasse) de cassonade"
+  },
+  {
+   "title": null,
+   "text": "115 g (1/2 tasse) de beurre non salé"
+  },
+  {
+   "title": null,
+   "text": "125 ml (1/2 tasse) de mélasse"
+  },
+  {
+   "title": null,
+   "text": "60 ml (1/4 tasse) d’eau"
+  },
+  {
+   "title": null,
+   "text": "15 ml (1 c. à soupe) de cannelle moulue"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de graines de coriandre moulues"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de graines de fenouil moulues"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de gingembre moulu"
+  },
+  {
+   "title": null,
+   "text": "1 ml (1/4 c. à thé) de clou de girofle moulu"
+  },
+  {
+   "title": null,
+   "text": "4 anis étoilés"
+  },
+  {
+   "title": null,
+   "text": "1 orange, le zeste râpé finement"
+  },
+  {
+   "title": null,
+   "text": "1 citron, le zeste râpé finement"
+  },
+  {
+   "title": null,
+   "text": "265 g (1 3/4 tasse) de farine tout usage non blanchie"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de bicarbonate de soude"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de poudre à pâte"
+  },
+  {
+   "title": null,
+   "text": "2 oeufs"
+  },
+  {
+   "title": null,
+   "text": "125 ml (1/2 tasse) de crème sure"
+  },
+  {
+   "title": null,
+   "text": "80 g (6 c. à soupe) de cassonade"
+  },
+  {
+   "title": null,
+   "text": "45 ml (3 c. à soupe) d’eau"
+  }
+ ],
+ "parsed": [
+  [
+   160,
+   "g",
+   "cassonade",
+   []
+  ],
+  [
+   115,
+   "g",
+   "beurre non salé|beurre",
+   []
+  ],
+  [
+   125,
+   "ml",
+   "mélasse",
+   []
+  ],
+  [
+   60,
+   "ml",
+   "eau",
+   []
+  ],
+  [
+   15,
+   "ml",
+   "cannelle moulue|cannelle",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "graines de coriandre moulues|graines de coriandre|coriandre moulue|coriandre",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "graines de fenouil moulues|graines de fenouil|fenouil moulu|fenouil",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "gingembre moulu|gingembre",
+   []
+  ],
+  [
+   1,
+   "ml",
+   "clou de girofle moulu|clou de girofle|girofle",
+   []
+  ],
+  [
+   4,
+   "",
+   "anis étoilés|anis étoilé|anis",
+   []
+  ],
+  [
+   1,
+   "",
+   "orange|zeste d'orange|zeste",
+   [
+    "zeste"
+   ]
+  ],
+  [
+   1,
+   "",
+   "citron|zeste de citron|zeste",
+   [
+    "zeste"
+   ]
+  ],
+  [
+   265,
+   "g",
+   "farine tout usage non blanchie|farine tout usage|farine",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "bicarbonate de soude",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "poudre à pâte",
+   []
+  ],
+  [
+   2,
+   "",
+   "oeufs|oeuf",
+   []
+  ],
+  [
+   125,
+   "ml",
+   "crème sure",
+   []
+  ],
+  [
+   80,
+   "g",
+   "cassonade",
+   []
+  ],
+  [
+   45,
+   "ml",
+   "eau",
+   []
+  ]
+ ]
+}

@@ -51,3 +51,4 @@ __pycache__/
 
 # Hand-typed flyer deals
 tools/flyer/data/
+tools/flyer/pdf-data/

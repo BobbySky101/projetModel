@@ -94,8 +94,7 @@ class Mealie:
         self.call("PUT", f"{PROVIDERS}/settings", json={
             "defaultProviderId": provider_id,
             "audioProviderId": settings["audioProviderId"],
-            "imageProviderId": settings["imageProviderId"],
-            "enrichNonAiImports": settings.get("enrichNonAiImports", False)})
+            "imageProviderId": settings["imageProviderId"]})
 
     def use_model(self, model):
         """Set the model on the user's existing provider and make it the default.

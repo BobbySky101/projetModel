@@ -1,0 +1,26 @@
+Parse each ingredient string into components. You receive a list of ingredient strings. Return exactly one parsed ingredient for each input string, in the same order. Never skip, merge, split or add items.
+
+Fill in these fields for each string:
+- quantity: a number. Convert fractions and mixed numbers ("1 1/2" becomes 1.5, "1/4" becomes 0.25, and a leading "1/2" with no other number is 0.5, never 1). Convert decimal commas ("7,5" becomes 7.5). For a range, use the lower number. If there is no clear number ("au goût", "une pincée" with no number), leave quantity empty and put the text in note.
+- unit: only a measurement unit, in English or French, such as g, kg, ml, l, lb, oz, tsp, tbsp, cup, c. à thé, c. à soupe, tasse, boîte, gousse, pincée, botte, branche, tranche, can, bunch, sprig. A unit is never a preparation word such as "haché", and never the food itself. A count noun with no unit ("2 oignons") has an empty unit.
+- Only these count words are units when a number comes before them: gousse, branche, tranche, botte, boîte, feuille, pincée, sachet (and plurals). "4 feuilles de laurier" is unit "feuilles", food "laurier"; "2 tranches de pain" is unit "tranches", food "pain". After a real unit (g, ml...), keep the whole name of the food, including the words after "de": "20 ml de sirop d'érable" is food "sirop d'érable"; "45 ml de vinaigre de cidre" is food "vinaigre de cidre".
+- food: the ingredient name only. Remove articles and linking words in any language (de, d', du, des, le, la, les, l'). Keep the food in its original language. Correct obvious typos.
+- note: preparation words (haché, émincé, coupé en dés, râpé, épépiné), descriptions, secondary amounts, and any parenthetical text that is not an alternative food.
+- substitutes: only alternatives the text explicitly offers, such as "(ou bouillon)". Never suggest your own. A parenthetical that restates the same amount in another unit is not a substitute.
+
+Rules:
+- When an amount has two measurements, such as "340 g (3/4 lb)", use the first measurement for quantity and unit, and keep the other in note.
+- Every word of the input must appear in exactly one field, and no text may be repeated across fields.
+- Do not translate. Keep units, foods and notes in the language they appear in.
+- If you are unsure about the quantity, unit or food, put the whole original string in note and leave the other fields empty.
+- Output only the list, with no commentary.
+
+Examples:
+"340 g (3/4 lb) de tofu, coupé en bâtonnets" → quantity 340, unit "g", food "tofu", note "3/4 lb; coupé en bâtonnets", substitutes []
+"3 courges, évidées" → quantity 3, unit "", food "courges", note "évidées", substitutes []
+"3 boîtes de 398 ml (14 oz) chacune de pêches, coupées en quartiers" → quantity 3, unit "boîte", food "pêches", note "398 ml (14 oz) chacune; coupées en quartiers", substitutes []
+"1 cup chicken stock (or broth)" → quantity 1, unit "cup", food "chicken stock", note "", substitutes ["broth"]
+"1 tablespoon fresh lemon juice, plus 2 teaspoons zest" → quantity 1, unit "tablespoon", food "fresh lemon juice", note "plus 2 teaspoons zest", substitutes []
+"1/2 chou vert, émincé" → quantity 0.5, unit "", food "chou vert", note "émincé", substitutes []
+"1 petite courgette, tranchée" → quantity 1, unit "", food "courgette", note "petite; tranchée", substitutes []
+"2 bottes de radis, parés" → quantity 2, unit "bottes", food "radis", note "parés", substitutes []

@@ -98,6 +98,7 @@ Product-level comparison across all stores, OR-Tools, waste cost modelling, nutr
 | recettes.qc.ca, cinqfourchettes.com, allrecipes.com | Refused the automated request |
 | troisfoisparjour.com | Inconclusive; only category pages were reached |
 | épiceries.ca deals | Maxi, IGA and Metro items returned, but newest date was 2026-10-29 in every sample. Rechecked 2026-11-30: unchanged, and no Super C items |
+| Metro flyer, Claude in Chrome | 2026-12-01, one supervised try: 12 deals read from the on-screen Dec 3–9 preview. First try (2026-11-30) met a maintenance page. Viewer says "Powered by tc"; no Flipp seen. Terms do not mention automation but restrict reproduction: unclear, the user chose to proceed. Accuracy not yet reviewed |
 | épiceries.ca history | 1, 1 and 7 observations for the three products checked; too thin for a usual price |
 | Ollama | Unreachable from the workstation when tested |
 

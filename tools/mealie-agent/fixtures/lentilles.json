@@ -1,0 +1,126 @@
+{
+ "url": "https://www.ricardocuisine.com/recettes/336-soupe-aux-lentilles-rouges-a-l-indienne",
+ "note": "Parse-only holdout fixture, written 2026-12-01 before any model call on it.",
+ "ingredients": [
+  {
+   "title": null,
+   "text": "1 oignon, haché"
+  },
+  {
+   "title": null,
+   "text": "2 gousses d'ail, hachées"
+  },
+  {
+   "title": null,
+   "text": "1 carotte, hachée finement"
+  },
+  {
+   "title": null,
+   "text": "45 ml (3 c. à soupe) de beurre"
+  },
+  {
+   "title": null,
+   "text": "5 ml (1 c. à thé) de poudre de cari"
+  },
+  {
+   "title": null,
+   "text": "15 ml (1 c. à soupe) de gingembre frais, râpé"
+  },
+  {
+   "title": null,
+   "text": "1,25 litre (5 tasses) de bouillon de poulet"
+  },
+  {
+   "title": null,
+   "text": "250 ml (1 tasse) de lait de coco"
+  },
+  {
+   "title": null,
+   "text": "30 ml (2 c. à soupe) de pâte de tomate"
+  },
+  {
+   "title": null,
+   "text": "180 ml (3/4 tasse) de lentilles rouges"
+  },
+  {
+   "title": null,
+   "text": "Sel et poivre"
+  }
+ ],
+ "parsed": [
+  [
+   1,
+   "",
+   "oignon",
+   [
+    "haché"
+   ]
+  ],
+  [
+   2,
+   "gousses|gousse",
+   "ail",
+   [
+    "haché"
+   ]
+  ],
+  [
+   1,
+   "",
+   "carotte",
+   [
+    "haché"
+   ]
+  ],
+  [
+   45,
+   "ml",
+   "beurre",
+   []
+  ],
+  [
+   5,
+   "ml",
+   "poudre de cari|cari",
+   []
+  ],
+  [
+   15,
+   "ml",
+   "gingembre frais|gingembre",
+   [
+    "râpé"
+   ]
+  ],
+  [
+   1.25,
+   "litre|litres|l",
+   "bouillon de poulet",
+   []
+  ],
+  [
+   250,
+   "ml",
+   "lait de coco",
+   []
+  ],
+  [
+   30,
+   "ml",
+   "pâte de tomate",
+   []
+  ],
+  [
+   180,
+   "ml",
+   "lentilles rouges",
+   []
+  ],
+  [
+   0,
+   "",
+   "sel et poivre|sel",
+   []
+  ]
+ ]
+}
