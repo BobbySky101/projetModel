@@ -14,15 +14,15 @@ Cut the time spent deciding what to cook and where to shop, and learn to build a
 
 | Topic | Decision |
 |---|---|
-| Recipes | Personal library, added by form or URL. No Spoonacular or Edamam |
-| Inventory | Maintained by the user; updated by one-tap "cooked" and "bought" actions |
+| Recipes | Personal library in Mealie, imported with `tools/mealie-agent/import_recipe.py`. No Spoonacular or Edamam |
+| Inventory | Maintained by the user; updated by one-tap "cooked" and "bought" actions. Start with Mealie (an on-hand flag on foods; unverified in v3.31.0) or a small table keyed by Mealie food ID. No full schema before milestone 3 |
 | Budget | A setting, not a constant |
 | Deals | Influence which recipes are chosen |
 | Prices | Optional input; planning must work without them |
 | Calculations | Python. The LLM never computes quantities or prices |
 | Diet | No allergy or medical restriction today; revisit if the household changes |
 | Interface | Local web page usable on a phone |
-| Storage | SQLite |
+| Storage | Recipes and foods stay in Mealie and are not copied. SQLite on `ai-server`, next to Mealie, for stores and prices, keyed by Mealie food ID. Raw flyer captures are kept as files, so the database can be rebuilt from them (decided 2026-12-01) |
 
 ## Adding recipes
 
@@ -83,7 +83,15 @@ Milestone 3 is the first version that saves time. Do not start 4 before using it
 
 ## Data model (through milestone 4)
 
-`recipes`, `recipe_ingredients`, `ingredients`, `ingredient_aliases`, `inventory`, `meal_plans`, `planned_meals`, `shopping_list_items`, `stores`, `price_observations`, `settings`
+Revised 2026-12-01: one source of truth per kind of data.
+
+| Where | Data |
+|---|---|
+| Mealie | Recipes, recipe ingredients, foods, units, meal plans, shopping lists |
+| Own SQLite on `ai-server` | `stores`, `price_observations` (source, store, observation date, validity dates for deals, Mealie food ID), `food_aliases` if deal matching needs it, `settings`. `inventory` only if Mealie's on-hand flag is not enough |
+| Files | Raw flyer captures (`tools/flyer/`), kept so prices can be re-parsed when the parser improves |
+
+Open: whether Mealie's Docker setup uses SQLite or Postgres (unverified). Either way, keep the price tables in a separate database so Mealie upgrades cannot touch them.
 
 ## Deferred
 
@@ -99,6 +107,7 @@ Product-level comparison across all stores, OR-Tools, waste cost modelling, nutr
 | troisfoisparjour.com | Inconclusive; only category pages were reached |
 | épiceries.ca deals | Maxi, IGA and Metro items returned, but newest date was 2026-10-29 in every sample. Rechecked 2026-11-30: unchanged, and no Super C items |
 | Metro flyer, Claude in Chrome | 2026-12-01, one supervised try: 12 deals read from the on-screen Dec 3–9 preview. First try (2026-11-30) met a maintenance page. Viewer says "Powered by tc"; no Flipp seen. Terms do not mention automation but restrict reproduction: unclear, the user chose to proceed. Accuracy not yet reviewed |
+| Metro flyer PDF, local vision model | 2026-12-01: the PDF has no text (28 JPEG pages). Page 2 (held out), prompt v3, 12 tiles (`tools/flyer/vision_eval.py`), wrong prices with no flag: `qwen3.5:4b` 2 (111 s); `qwen3-vl:4b-instruct` 1 (113 s, best); `qwen3-vl:8b-instruct` 1 best reading plus 2 bad rows (193 s, context 4096). Every model took the app-coupon price for the biscuits and kept the lottery ticket. The thinking tags of qwen3-vl ignore `think: false`: empty output or CPU spill. Setting `presence_penalty` to 0 on `qwen3.5:4b` (its default is 1.5) did not change the 2 errors. None meets the keep rule |
 | épiceries.ca history | 1, 1 and 7 observations for the three products checked; too thin for a usual price |
 | Ollama | Unreachable from the workstation when tested |
 

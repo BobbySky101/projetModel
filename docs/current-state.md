@@ -391,5 +391,6 @@ Server Operational
 Phase 2 Complete
 Phase 3 Ready to Begin
 Flyer price trial started 2026-11-30 (tools/flyer, Metro, typed by hand)
+Metro price scraper written 2026-12-07 (tools/flyer/metro_prices.py: ingredient searches on metro.ca via Playwright + Chrome; offline tests pass, live run not yet verified)
 Recipe import into Mealie working 2026-12-01 (tools/mealie-agent/import_recipe.py: normal import, plain-code parser, local model for doubtful lines)
 ```

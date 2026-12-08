@@ -52,3 +52,5 @@ __pycache__/
 # Hand-typed flyer deals
 tools/flyer/data/
 tools/flyer/pdf-data/
+# Chrome profile used by metro_prices.py (cookies, store choice)
+tools/flyer/chrome-profile/

@@ -22,7 +22,7 @@ The workstation runs Windows and PowerShell. The AI server runs Ubuntu 26.04 wit
 | `src/note` | Scratch list of API links (Spoonacular, epiceries.ca, Mealie demo). Not code. |
 | `tests/` | `test_router.py` (mocks, offline), `test_ollama_client.py` (needs a live server), `test_recipe_service.py` (not collected by pytest). |
 | `tools/mealie-agent/` | Recipe import into Mealie, run from the workstation: `import_recipe.py` (the command), `regex_parse.py`, `direct.py` (local model call), `writeback.py`, `mealie_api.py`. Fixtures and `test_parse.py` for testing. `runs/` is git-ignored. See `docs/meal-planner/import-agent.md`. |
-| `tools/flyer/` | Standalone trial: hand-typed weekly Metro flyer deals (`flyer.py new`, `check`, `show`). Runs on the workstation. Data is git-ignored. |
+| `tools/flyer/` | Standalone trial: hand-typed weekly Metro flyer deals (`flyer.py new`, `check`, `show`), and `metro_prices.py`, which reads metro.ca search results for the terms in `ingredients.txt` through Playwright and a real Chrome (`setup`, `run`). Runs on the workstation. Data and `chrome-profile/` are git-ignored. See `docs/meal-planner/metro-prices.md`. |
 | `docs/` | Server, network, security and meal-planner documentation. `docs/current-state.md` is the status snapshot. |
 | `docs/meal-planner/mealie-findings.md` | What was verified and documented about Mealie. Use it for claims about Mealie. |
 | `ROADMAP/` | Phase plans (`PHASE1.md`, `PHASE2.md`, `ROADMAP.md`). |

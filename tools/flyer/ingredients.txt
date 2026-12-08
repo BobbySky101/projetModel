@@ -1,0 +1,12 @@
+# Search terms for metro_prices.py: one per line, as you would type them on metro.ca.
+# French terms match Metro's catalogue best. Lines starting with # are ignored.
+lait 2%
+oeufs
+beurre
+poitrine de poulet
+boeuf haché
+oignons
+carottes
+pommes de terre
+riz
+pâtes
