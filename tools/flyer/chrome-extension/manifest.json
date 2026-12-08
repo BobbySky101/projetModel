@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Metro prices collector (projetModel)",
+  "version": "1.1",
+  "description": "Sends the product tiles of metro.ca search and flyer pages opened by tools/flyer/metro_prices.py to that script on 127.0.0.1, then closes the tab. Inactive on any other page.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.metro.ca/epicerie-en-ligne/recherche*",
+        "https://www.metro.ca/epicerie-en-ligne/circulaire*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["http://127.0.0.1/*"]
+}
