@@ -39,10 +39,10 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 Revised 2026-12-14.
 
 0. Run a Price collection (Thursday). The planner refuses prices older than 7 days.
-1. Settings: 5 Dinners, 4 Portions, 60-minute limit, budget (defaults; saved locally).
-2. Filter recipes: time limit, Repeat window (3 weeks), one Main-ingredient tag per week.
+1. Settings: 5 Dinners, 4 Portions, 2-hour prep-time limit (Mealie's `prepTimeSeconds`), budget (defaults; saved locally).
+2. Filter recipes: prep-time limit, Repeat window (3 weeks), one Main-ingredient tag per week. Cooking time (`performTimeSeconds`) never excludes a recipe. A recipe with no prep time is kept and flagged.
 3. Pick the cheapest set by Used cost, scaled to Portions. Unpriced Dinners rank last.
-4. Show the Plan with a reason per Dinner and the Checkout cost. Swap any Dinner by number. Nothing is written before confirmation.
+4. Show the Plan with a reason per Dinner and the Checkout cost. A Dinner whose cooking time is over 2 hours is flagged ("long cook: 6 h") so it can be started early or swapped. Swap any Dinner by number. Nothing is written before confirmation.
 5. Write the Plan as a Mealie meal plan and the Ingredients to a Mealie shopping list.
 6. On-hand check: tick off what you have in Mealie's list.
 

@@ -124,6 +124,11 @@ def merged(recipe, rows, new_foods):
     return out
 
 
+def same_except_ingredients(a, b):
+    skip = {"recipeIngredient", "updatedAt", "dateUpdated", "updateAt"}
+    return [k for k in a if k not in skip and a[k] != b.get(k)]
+
+
 def apply(m, recipe, items, write):
     """Show the matches; with write, create the missing foods and update the recipe."""
     slug = recipe["slug"]

@@ -53,6 +53,8 @@ Source: https://mealie.io/documentation/getting-started/installation/ai-provider
 - `householdsWithIngredientFood` looks like the per-household "on hand" flag. **Unverified**: not seen in the UI.
 - 485 foods have a label. The 20 labels are store aisles (Huiles, Épices, Condiments, Viande, Fruits & Légumes, …). A food has one label.
 - The library has 5 recipes and no tags.
+- Recipe times are in `totalTimeSeconds`, `prepTimeSeconds` and `performTimeSeconds` (integers, in seconds). The older `totalTime`, `prepTime` and `performTime` fields are present but `null` on all 5 recipes, even though the app shows times (verified 2026-12-14).
+- The 7 main-ingredient tags (`Principal : …`) were created with `POST /api/organizers/tags`. `PATCH /api/recipes/{slug}` with `{"tags": [{id, name, slug}]}` sets a recipe's tags (verified 2026-12-14).
 
 ## Open questions
 
