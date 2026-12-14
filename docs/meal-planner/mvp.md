@@ -96,7 +96,7 @@ Revised 2026-12-14: Mealie as much as possible; one source of truth per kind of 
 
 | Where | Data |
 |---|---|
-| Mealie | Recipes, Ingredients, Foods, units, tags, meal plans (the Plan), shopping lists (the On-hand check). In each food's `extras`: Metro product codes, Staple override, grams per item |
+| Mealie | Recipes, Ingredients, Foods, units, tags, meal plans (the Plan), shopping lists (the On-hand check). In each food's `extras` (string values): `metro` (product codes), `metro_search` (search term when the name searches badly), `staple` (`"true"`/`"false"`), grams per item |
 | Files | Price collections (`tools/flyer/data/metro-prices-DATE.csv`), read directly by the planner. Planner settings (Dinners, Portions, time limit, last budget) in a small local file |
 | SQLite | Deferred until price history is needed (usual price, milestone 4). The 2026-12-01 plan (`stores`, `price_observations`, `food_aliases` on `ai-server`) stands for then |
 

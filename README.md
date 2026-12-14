@@ -89,7 +89,7 @@ Metro blocks plain scripts and automated browsers (HTTP 403), so `metro_prices.p
 Offline, no server needed:
 
 ```powershell
-python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py tools/flyer/test_metro_prices.py
+python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py tools/flyer/test_metro_prices.py tools/planner/test_link.py
 ```
 
 ## Troubleshooting
