@@ -138,3 +138,12 @@ def test_in_product_units():
     assert costs.in_product_units((300, "g"), "item", food(grams_per_item="150")) == 2
     assert costs.in_product_units((4, "item"), "item", food(items_per_unit="8")) == 0.5
     assert costs.in_product_units((2, "item"), "g", food()) is None
+
+
+def test_checkout_cost_picks_the_cheapest_whole_package_not_the_best_rate():
+    carotte = food("carotte", metro="small,big", grams_per_item="75")
+    rows = {"small": product("small", price="1.99", size="2 lb"), "big": product("big", price="3.68", size="5 lb")}
+    r = {"name": "R", "slug": "r", "recipeServings": 4, "recipeIngredient": [line(carotte, 1)]}
+    c = costs.recipe_cost(r, rows)
+    assert c["lines"][0]["product"]["product_code"] == "big"   # best rate for the Used cost
+    assert costs.checkout_cost([c]) == pytest.approx(1.99)       # but buy the small bag

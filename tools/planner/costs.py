@@ -186,35 +186,45 @@ def recipe_cost(recipe, rows_by_code, portions=4):
                 out["cost"] += cost
                 units = in_product_units(needed, rates[k][1], food) * scale
                 out["lines"].append({**entry, "cost": cost, "how": why, "need": needed,
-                                     "product": priced[k][1], "units": units})
+                                     "product": priced[k][1], "units": units, "food_obj": food,
+                                     "scaled_need": (needed[0] * scale, needed[1]), "options": priced})
                 continue
         out["unpriced"].append({**entry, "why": why})
         out["lines"].append({**entry, "cost": None, "how": why})
     return out
 
 
+def package_cost(units, rate, row):
+    """What buying `units` (in the Product's base) costs in whole packages of this Product.
+    Sold by weight, or size unreadable: paid by the amount."""
+    import math
+    size = None if str(row.get("is_weighted")).lower() == "true" else parse_size(row.get("size"))
+    if size and size[0]:
+        return math.ceil(units / size[0] - 1e-9) * effective_price(row)
+    return units * rate
+
+
 def checkout_cost(costed):
     """Cost of whole packages for the priced lines of several recipe_cost() results together.
 
-    Lines of the same Food and Product are added up first. A Product sold by weight is paid by
-    weight; a Product whose size can't be read is counted at its Used cost."""
-    import math
-    need, rows = {}, {}
+    The lines of one Food are added up, then each of its linked Products is tried and the one
+    with the lowest total for whole packages is kept: the 2 lb bag, not the 5 lb one, for 1 carrot."""
+    by_food = {}
     for c in costed:
         for ln in c["lines"]:
             if ln.get("product"):
-                code = ln["product"]["product_code"]
-                need[code] = need.get(code, 0) + ln["units"]
-                rows[code] = ln["product"]
+                by_food.setdefault(ln["food_obj"]["id"], []).append(ln)
     total = 0.0
-    for code, units in need.items():
-        row = rows[code]
-        rate, _ = product_rate(row)
-        size = None if str(row.get("is_weighted")).lower() == "true" else parse_size(row.get("size"))
-        if size and size[0]:
-            total += math.ceil(units / size[0] - 1e-9) * effective_price(row)
-        else:
-            total += units * rate
+    for lines in by_food.values():
+        food, options = lines[0]["food_obj"], lines[0]["options"]
+        best = None
+        for (rate, pbase), row in options:
+            units = [in_product_units(ln["scaled_need"], pbase, food) for ln in lines]
+            if any(u is None for u in units):
+                continue
+            cost = package_cost(sum(units), rate, row)
+            best = cost if best is None else min(best, cost)
+        total += best if best is not None else sum(ln["cost"] for ln in lines)
     return total
 
 

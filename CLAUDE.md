@@ -32,7 +32,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Offline tests (verified 2026-12-14: 64 passed):
+Offline tests (verified 2026-12-14: 65 passed):
 
 ```powershell
 python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py tools/flyer/test_metro_prices.py tools/planner/test_link.py tools/planner/test_costs.py tools/planner/test_plan.py
