@@ -11,7 +11,8 @@ Metro side: the member price when shown; the regular price when the sale price i
 Products sold by weight use their price per kg; others use price / size ("907 g", "12 un");
 Metro's own unit price is the fallback when the size can't be read.
 Recipe side: g, kg, ml, L, tasse (250 ml), gousse (5 g); boîte and paquet use the size in the
-note ("398 ml (14 oz)"); a quantity with no unit is a count of items. Food extras grams_per_item
+note ("398 ml (14 oz)"); a quantity with no unit is a count of items. A line with no quantity
+("au goût", "pour le service") costs 0, like a Staple. Food extras grams_per_item
 and items_per_unit convert between counts and weights; ml and g are treated as equal ("ml as g").
 """
 import argparse
@@ -149,6 +150,9 @@ def recipe_cost(recipe, rows_by_code, portions=4):
         codes = [c for c in str(link.extras(food).get("metro", "")).split(",") if c.strip()]
         rates = [r for r in (product_rate(rows_by_code[c]) for c in codes if c in rows_by_code) if r]
         needed = need(ing)
+        if needed == (None, "no quantity"):           # "au goût", "pour le service": priced like a Staple
+            out["lines"].append({**entry, "cost": 0.0, "how": "no quantity: 0 $"})
+            continue
         if not codes:
             why = "no Metro link"
         elif not rates:

@@ -108,8 +108,8 @@ def test_recipe_cost_scales_and_counts():
     got = costs.recipe_cost(r, rows, portions=4)
     assert got["cost"] == pytest.approx(0.9)          # 150 g x 0.003 $/g = 0.45, x 4/2 portions
     assert got["staples"] == 1
-    assert [u["food"] for u in got["unpriced"]] == ["lime"]
-    assert got["unpriced"][0]["why"] == "no quantity"
+    assert got["unpriced"] == []                       # lime with no quantity costs 0, like a Staple
+    assert [ln["how"] for ln in got["lines"] if ln["food"] == "lime"] == ["no quantity: 0 $"]
 
 
 def test_recipe_cost_unpriced_reasons():
