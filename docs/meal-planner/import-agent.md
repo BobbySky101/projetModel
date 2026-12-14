@@ -312,9 +312,11 @@ The user's design: AI-off URL import, take the ingredient lines, parse them with
 
 Recipes are imported with `import_recipe.py` (see "hybrid import command" above). Mealie's own AI import and the tuning loop are no longer used.
 
-Files the process needs: `import_recipe.py`, `regex_parse.py`, `direct.py`, `writeback.py`, `mealie_api.py`, `prompts/parse-recipe-ingredients-neutral.txt`, and in the git-ignored `runs/`: `created.json`, `created_foods.json`, `recipe-backup-*`. For testing: `fixtures/`, `score.py`, `test_parse.py`, `direct.py run` and `probe`.
+Files the process needs: `import_recipe.py`, `regex_parse.py`, `direct.py`, `writeback.py`, `mealie_api.py`, `prompts/parse-recipe-ingredients-neutral.txt`, and in the git-ignored `runs/`: `created.json`, `created_foods.json`, `recipe-backup-*`. For testing: `fixtures/`, `score.py` and `test_parse.py`.
 
 Removed on 2026-12-01 (last version in commit `3186bba`): `loop.py`, `rescore.py`, `inspect_runs.py`, `run_chain.sh`, `parse_lines.py`, `test_score.py`, the build, enrich and leaked parser prompts, `tools/ai-proxy/`, `tools/prompts/` and `docs/archive/mealie_prompts/`. The raw run folders in `runs/` were deleted; `runs/backup-20261130-214755.json` (Mealie settings before the tests) was kept. The run log below keeps the old file names.
+
+Removed on 2026-12-14 (last version in commit `5b991b3`): `direct.py run` and `probe` and their config table (A to H, R), `prompts/parse-short.txt`, `score.build` and `score.enrich`, the command line of `writeback.py` (`plan`, `patch-test`, `write`; `apply()` stays), and the Mealie AI commands of `mealie_api.py` (`status`, `pull-prompts`, `push-prompt`, `reset-prompt`, `use-model`, `restore`, `test`, `import-ai`). `mealie_api.py get` and `delete` stay. Commands in the sections below that use them need that commit.
 
 ## Where things stand on the tuning loop (historical, stopped)
 

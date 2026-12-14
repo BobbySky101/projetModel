@@ -95,4 +95,4 @@ To use it: copy the scripts to `~/ai-proxy/` on the server, run `nohup python3 ~
 
 ## Open items
 
-- The Spoonacular key found in `.env.example` (see the repo's `.env.example`) may be a real key. Confirm whether it is real, rotate it if so, and replace it with a placeholder.
+- None. (Closed 2026-12-14: git history shows `.env.example` only ever held a placeholder Spoonacular key, and the key was removed with the Spoonacular code.)

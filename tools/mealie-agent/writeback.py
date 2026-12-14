@@ -1,21 +1,14 @@
-"""Put parsed ingredients back into a Mealie recipe this tool imported.
+"""Put parsed ingredients back into a Mealie recipe this tool imported (apply(), called by import_recipe.py).
 
-    python tools/mealie-agent/writeback.py plan SLUG RESULT.json      # show matches, write nothing
-    python tools/mealie-agent/writeback.py patch-test SLUG            # change line 1, compare, restore
-    python tools/mealie-agent/writeback.py write SLUG RESULT.json     # create missing foods, update
-
-RESULT.json is a file from direct.py (runs/direct/...): its "items" are in the recipe's line order.
 Foods are matched exactly after normalising case, accents, œ, apostrophes and a final s or x.
 No match: the food is created (user decision, 2026-12-01) if its name is in the line; otherwise the
 food stays in the note. Units are never created: no match keeps the unit in the note.
 """
 import copy
 import json
-import sys
-import time
 import unicodedata
 
-from mealie_api import RUNS, Mealie, save
+from mealie_api import RUNS, save
 
 CREATED_FOODS = RUNS / "created_foods.json"
 UNIT_WORDS = {"c. a soupe": "cuillere a soupe", "c. a the": "cuillere a the", "c. a cafe": "cuillere a the",
@@ -131,38 +124,6 @@ def merged(recipe, rows, new_foods):
     return out
 
 
-def same_except_ingredients(a, b):
-    skip = {"recipeIngredient", "updatedAt", "dateUpdated", "updateAt"}
-    return [k for k in a if k not in skip and a[k] != b.get(k)]
-
-
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    cmd, slug = sys.argv[1], sys.argv[2]
-    m = Mealie()
-    recipe = m.get(slug)
-    if recipe["id"] not in m.created():
-        raise SystemExit(f"refused: {slug} was not created by this tool")
-    save(RUNS / f"recipe-backup-{slug}-{time.strftime('%Y%m%d-%H%M%S')}.json", recipe)
-
-    if cmd == "patch-test":
-        test = copy.deepcopy(recipe["recipeIngredient"])
-        test[0]["note"] = test[0]["note"] + " [test]"
-        m.call("PATCH", f"/api/recipes/{slug}", json={"recipeIngredient": test})
-        after = m.get(slug)
-        print("line 1 now:", after["recipeIngredient"][0]["note"])
-        print("other fields changed:", same_except_ingredients(recipe, after) or "none")
-        print("referenceIds kept:", [i["referenceId"] for i in after["recipeIngredient"]]
-              == [i["referenceId"] for i in recipe["recipeIngredient"]],
-              "| count", len(after["recipeIngredient"]))
-        m.call("PATCH", f"/api/recipes/{slug}", json={"recipeIngredient": recipe["recipeIngredient"]})
-        print("restored:", m.get(slug)["recipeIngredient"] == recipe["recipeIngredient"])
-        return
-
-    items = json.loads(open(sys.argv[3], encoding="utf-8").read())["items"]
-    apply(m, recipe, items, write=cmd == "write")
-
-
 def apply(m, recipe, items, write):
     """Show the matches; with write, create the missing foods and update the recipe."""
     slug = recipe["slug"]
@@ -195,6 +156,3 @@ def apply(m, recipe, items, write):
     for n, a in enumerate(after["recipeIngredient"], 1):
         print(f"  {n:2} {a['display']}")
 
-
-if __name__ == "__main__":
-    main()

@@ -2,7 +2,7 @@
 
 **Project:** Home AI Infrastructure  
 **System:** ai-server  
-**Last Updated:** 2026-11-24
+**Last Updated:** 2026-12-14
 
 ---
 
@@ -24,7 +24,7 @@ Current capabilities:
 Current project focus:
 
 ```text
-Phase 3 - Application Platform Development
+Smart Meal Planner: recipe import and Metro prices work; the planner (cost and variety) is next
 ```
 
 ---
@@ -291,14 +291,11 @@ Less suitable:
 
 ## High Priority
 
-### Phase 3
+### Meal planner
 
-- Python project structure
-- Virtual environment
-- API integration
-- Agent framework
-- Logging architecture
-- Configuration management
+- Check every price on the first full Metro CSV by hand
+- Build the planner: choose Mealie recipes by cost and variety (see `meal-planner/mvp.md`)
+- Store prices in SQLite on `ai-server`, keyed by Mealie food ID
 
 ---
 
@@ -389,7 +386,7 @@ curl http://localhost:11434/api/tags
 ```text
 Server Operational
 Phase 2 Complete
-Phase 3 Ready to Begin
+Python platform package (src/) removed 2026-12-14: the tools call Mealie and Ollama directly
 Flyer price trial started 2026-11-30 (tools/flyer, Metro, typed by hand)
 Metro price scraper written 2026-12-07 (tools/flyer/metro_prices.py: Playwright route blocked by Metro (HTTP 403) on 2026-12-07 and removed; now pages load in the user's own Chrome and a small extension sends them back; first live run 2026-12-07: 3 terms, 30 rows)
 Recipe import into Mealie working 2026-12-01 (tools/mealie-agent/import_recipe.py: normal import, plain-code parser, local model for doubtful lines)

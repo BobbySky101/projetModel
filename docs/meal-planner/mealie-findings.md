@@ -1,6 +1,6 @@
 # Mealie Findings
 
-Each claim is marked **verified** (tested in this project, with the test named in `ai-experiments.md`) or **documented** (from Mealie's docs, not yet tested here). Unverified guesses are labelled as such.
+Each claim is marked **verified** (tested in this project, with the test named in `ai-experiments.md`, removed 2026-12-14, last version in commit `5b991b3`) or **documented** (from Mealie's docs, not yet tested here). Unverified guesses are labelled as such.
 
 ## What Mealie does (documented)
 
@@ -34,7 +34,7 @@ Source: https://mealie.io/documentation/getting-started/installation/ai-provider
 - **Mealie logs show errors, not payloads.** To see what Mealie sends to the model, use the logging proxy.
 - **Generator ("Import with AI") request:** a long system prompt (the recipe generator prompt) plus the full page text, about 6,750 tokens for the Ricardo chili page.
 - **Ingredient parser request:** a list of strings in the user message. The output is `{"ingredients": [...]}` with `quantity`, `unit`, `food`, `note`, `substitutes`.
-- **Batch parsing is fragile.** Models returned a different number of items from the input (see `ai-experiments.md`). Mealie seems to pair parser output with ingredients by position, so a count mismatch loses ingredients. This is an inference from the failures, not confirmed in Mealie's code.
+- **Batch parsing is fragile.** Models returned a different number of items from the input (see `ai-experiments.md` in commit `5b991b3`). Mealie seems to pair parser output with ingredients by position, so a count mismatch loses ingredients. This is an inference from the failures, not confirmed in Mealie's code.
 - **Scraper versus AI:** the URL import on Ricardo worked through Mealie's scraper, which read the page's structured data. The AI ingredient parser then ran on the scraped lines. The earlier parser errors came after scraping, so the scraper succeeded.
 - **Non-AI parser on French text:** after the AI provider was removed from the group settings, URL import used Mealie's non-AI parser. On the Ricardo chili (exported JSON, 2026-11-30):
   - Only 5 of 21 ingredients got a food. The other 16 kept the whole phrase in `note`.
@@ -51,4 +51,4 @@ Source: https://mealie.io/documentation/getting-started/installation/ai-provider
 1. Why did one import keep ingredients in `note` while another parsed them? Check the parser type and language settings in the group settings.
 2. Does Mealie v3.31 offer a parser setting that handles French better? Not checked.
 3. Is there a pantry or on-hand feature? Not found on the features page.
-4. Should AI ingredient parsing come back, using the one-line-per-call proxy split described in `ai-experiments.md`?
+4. Should AI ingredient parsing come back, using the one-line-per-call proxy split described in `ai-experiments.md` (commit `5b991b3`)?

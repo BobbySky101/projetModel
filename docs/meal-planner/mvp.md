@@ -48,7 +48,7 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 | Source | Use |
 |---|---|
 | Prices recorded by the user | Most trusted; builds the "usual price" |
-| Deals entered by the user from a flyer | Reliable fallback, about 10–15 items that matter. Standalone Metro trial: `tools/flyer/flyer.py` |
+| Deals entered by the user from a flyer | Reliable fallback, about 10–15 items that matter. The hand-typed trial `flyer.py` was replaced by `tools/flyer/metro_prices.py`, which reads Metro's flyer listing and searches (removed 2026-12-14, last version in commit `5b991b3`) |
 | épiceries.ca API | Optional suggestions. Show the date; never treat old data as a current deal |
 | Flipp scraping | Not used: its terms prohibit it |
 
@@ -107,7 +107,7 @@ Product-level comparison across all stores, OR-Tools, waste cost modelling, nutr
 | troisfoisparjour.com | Inconclusive; only category pages were reached |
 | épiceries.ca deals | Maxi, IGA and Metro items returned, but newest date was 2026-10-29 in every sample. Rechecked 2026-11-30: unchanged, and no Super C items |
 | Metro flyer, Claude in Chrome | 2026-12-01, one supervised try: 12 deals read from the on-screen Dec 3–9 preview. First try (2026-11-30) met a maintenance page. Viewer says "Powered by tc"; no Flipp seen. Terms do not mention automation but restrict reproduction: unclear, the user chose to proceed. Accuracy not yet reviewed |
-| Metro flyer PDF, local vision model | 2026-12-01: the PDF has no text (28 JPEG pages). Page 2 (held out), prompt v3, 12 tiles (`tools/flyer/vision_eval.py`), wrong prices with no flag: `qwen3.5:4b` 2 (111 s); `qwen3-vl:4b-instruct` 1 (113 s, best); `qwen3-vl:8b-instruct` 1 best reading plus 2 bad rows (193 s, context 4096). Every model took the app-coupon price for the biscuits and kept the lottery ticket. The thinking tags of qwen3-vl ignore `think: false`: empty output or CPU spill. Setting `presence_penalty` to 0 on `qwen3.5:4b` (its default is 1.5) did not change the 2 errors. None meets the keep rule |
+| Metro flyer PDF, local vision model | 2026-12-01: the PDF has no text (28 JPEG pages). Page 2 (held out), prompt v3, 12 tiles (`tools/flyer/vision_eval.py`, removed 2026-12-14, last version in commit `5b991b3`), wrong prices with no flag: `qwen3.5:4b` 2 (111 s); `qwen3-vl:4b-instruct` 1 (113 s, best); `qwen3-vl:8b-instruct` 1 best reading plus 2 bad rows (193 s, context 4096). Every model took the app-coupon price for the biscuits and kept the lottery ticket. The thinking tags of qwen3-vl ignore `think: false`: empty output or CPU spill. Setting `presence_penalty` to 0 on `qwen3.5:4b` (its default is 1.5) did not change the 2 errors. None meets the keep rule |
 | épiceries.ca history | 1, 1 and 7 observations for the three products checked; too thin for a usual price |
 | Ollama | Unreachable from the workstation when tested |
 

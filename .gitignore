@@ -49,7 +49,7 @@ __pycache__/
 
 # Test files
 
-# Hand-typed flyer deals
+# Price CSVs and downloaded flyer files
 tools/flyer/data/
 tools/flyer/pdf-data/
 # Chrome profile used by metro_prices.py (cookies, store choice)
