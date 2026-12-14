@@ -118,3 +118,23 @@ def test_recipe_cost_unpriced_reasons():
     got = costs.recipe_cost(r, {}, portions=4)
     assert got["cost"] == 0
     assert [u["why"] for u in got["unpriced"]] == ["no Metro link", "linked Products not in this week's collections"]
+
+
+def test_checkout_cost_buys_whole_packages_once_per_product():
+    pates, boeuf = food("pâtes", metro="p"), food("boeuf", metro="b")
+    rows = {"p": product("p", price="2.00", size="900 g"),
+            "b": product("b", price="6.00", unit_price="10.00", basis="kg", weighted="true")}
+    r1 = {"name": "A", "slug": "a", "recipeServings": 4, "recipeIngredient": [line(pates, 500, "gramme"), line(boeuf, 450, "gramme")]}
+    r2 = {"name": "B", "slug": "b", "recipeServings": 4, "recipeIngredient": [line(pates, 500, "gramme")]}
+    c1, c2 = costs.recipe_cost(r1, rows), costs.recipe_cost(r2, rows)
+    assert c1["cost"] == pytest.approx(500 * 2 / 900 + 4.5)
+    # 1000 g of pasta in 900 g bags: 2 bags; beef paid by weight.
+    assert costs.checkout_cost([c1, c2]) == pytest.approx(2 * 2.00 + 4.5)
+    assert costs.checkout_cost([c2]) == pytest.approx(2.00)
+
+
+def test_in_product_units():
+    assert costs.in_product_units((3, "item"), "g", food(grams_per_item="150")) == 450
+    assert costs.in_product_units((300, "g"), "item", food(grams_per_item="150")) == 2
+    assert costs.in_product_units((4, "item"), "item", food(items_per_unit="8")) == 0.5
+    assert costs.in_product_units((2, "item"), "g", food()) is None

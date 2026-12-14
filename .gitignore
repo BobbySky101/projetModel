@@ -54,3 +54,5 @@ tools/flyer/data/
 tools/flyer/pdf-data/
 # Chrome profile used by metro_prices.py (cookies, store choice)
 tools/flyer/chrome-profile/
+# Planner settings (Dinners, Portions, last budget)
+tools/planner/settings.json

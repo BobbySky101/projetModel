@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 **Smart Meal Planner**: collects grocery prices online (Metro for now), and uses the recipes in [Mealie](https://mealie.io) to plan weekly dinners that balance cost and variety. Local language models run on a home Ubuntu server (`ai-server`) through [Ollama](https://ollama.com).
 
-Two pieces work: recipe import into Mealie and Metro price collection. The planner is being built: `tools/planner/link.py terms` writes Metro search terms for the Foods still to link, and `link.py link` asks the user to approve Metro Products for each one (saved in Mealie food extras). `costs.py` prices every recipe. Choosing the Plan is not built yet. Its scope and decisions are in `docs/meal-planner/mvp.md`, which overrides any older plan.
+Two pieces work: recipe import into Mealie and Metro price collection. The planner is being built: `tools/planner/link.py terms` writes Metro search terms for the Foods still to link, and `link.py link` asks the user to approve Metro Products for each one (saved in Mealie food extras). `costs.py` prices every recipe, and `plan.py` chooses the week's Dinners and writes them to Mealie. Its scope and decisions are in `docs/meal-planner/mvp.md`, which overrides any older plan.
 
 The workstation runs Windows and PowerShell. The server runs Ubuntu 26.04 with Mealie (Docker, port 9000, reached only through an SSH tunnel) and Ollama (`:11434`).
 
@@ -16,7 +16,7 @@ The workstation runs Windows and PowerShell. The server runs Ubuntu 26.04 with M
 |---|---|
 | `tools/mealie-agent/` | Recipe import into Mealie: `import_recipe.py` (the command), `regex_parse.py` (plain-code parser), `direct.py` (local model call for doubtful lines, and fixture helpers), `writeback.py` (`apply()`: match foods, save), `mealie_api.py` (client; CLI `get`, `delete`). `fixtures/`, `score.py` and `test_parse.py` for testing. `runs/` is git-ignored and holds `created.json`, `created_foods.json` and recipe backups. See `docs/meal-planner/import-agent.md`. |
 | `tools/flyer/` | `metro_prices.py collect` opens Metro flyer pages and searches for the terms in `ingredients.txt` in the user's own Chrome; the extension in `chrome-extension/` sends the product tiles back to the script on 127.0.0.1. Writes `data/metro-prices-DATE.csv` (git-ignored). See `docs/meal-planner/metro-prices.md`. |
-| `tools/planner/` | The planner. `link.py terms`: reads the recipe library from Mealie and writes search-term files (≤ 60 terms each) to `tools/flyer/data/` for the non-Staple Foods with no Metro link. `link.py link`: interactive; shows this week's candidates per Food and saves the approved product codes in Mealie. `costs.py`: read-only report of every recipe's Used cost for 4 portions (`--detail SLUG` for one recipe's lines). `test_link.py`, `test_costs.py` for testing. |
+| `tools/planner/` | The planner. `link.py terms`: reads the recipe library from Mealie and writes search-term files (≤ 60 terms each) to `tools/flyer/data/` for the non-Staple Foods with no Metro link. `link.py link`: interactive; shows this week's candidates per Food and saves the approved product codes in Mealie. `costs.py`: read-only report of every recipe's Used cost for 4 portions (`--detail SLUG` for one recipe's lines). `plan.py`: chooses the week's Dinners (rules in its docstring), lets the user swap, and on `y` writes the Mealie meal plan and shopping list; `--dry-run` writes nothing. Settings in `tools/planner/settings.json` (git-ignored). `test_link.py`, `test_costs.py`, `test_plan.py` for testing. |
 | `docs/meal-planner/` | `mvp.md` (scope, decisions), `import-agent.md`, `metro-prices.md`, `mealie-findings.md`, `ai-server-setup.md`. |
 | `docs/` | Server docs (hardware, network, security, storage, services, incidents, `local-ai/` install and configuration). `docs/current-state.md` is the status snapshot. |
 
@@ -32,10 +32,10 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Offline tests (verified 2026-12-14: 55 passed):
+Offline tests (verified 2026-12-14: 64 passed):
 
 ```powershell
-python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py tools/flyer/test_metro_prices.py tools/planner/test_link.py tools/planner/test_costs.py
+python -m pytest -c NUL --rootdir . tools/mealie-agent/test_parse.py tools/flyer/test_metro_prices.py tools/planner/test_link.py tools/planner/test_costs.py tools/planner/test_plan.py
 ```
 
 `-c NUL` stops pytest from looking for a config file; there is none.

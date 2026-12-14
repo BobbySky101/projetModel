@@ -82,9 +82,9 @@ Revised 2026-12-14. Milestones 0–2 were overtaken by Mealie; prices moved from
 | # | Deliver | Status / done when |
 |---|---|---|
 | 0 | ~~Ollama client, router, packaging~~ | Superseded: that code was removed (commit `5b991b3`); the offline tests pass (18, 2026-12-14) |
-| 1 | Recipe import into Mealie (`tools/mealie-agent/import_recipe.py`) | Import works. **Open:** 25 recipes, each with one Main-ingredient tag (5 recipes, 0 tags on 2026-12-14). This is next |
+| 1 | Recipe import into Mealie (`tools/mealie-agent/import_recipe.py`) | Done 2026-12-14: 36 recipes, 35 with one Main-ingredient tag (the cipâte is left untagged on purpose) |
 | 2 | Ingredient parsing (`regex_parse.py`, model only for doubtful lines) | Built. The 100-line hand-labelled set (95% target) was not built |
-| 3 | Product links (`link` command), Plan by Used cost, Mealie meal plan and shopping list | Used for 2 real weeks, under 10 minutes per week |
+| 3 | Product links (`link` command), Plan by Used cost, Mealie meal plan and shopping list | Built 2026-12-14 (`tools/planner/link.py`, `costs.py`, `plan.py`); 102 of 108 Foods linked. Done when used for 2 real weeks, under 10 minutes per week |
 | 4 | Usual prices, more stores, store recommendation, Checkout-cost optimization | Only after 3 has been used |
 | 5 | Conversational agent | Completes 10 scripted requests without an unapproved save |
 

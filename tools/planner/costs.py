@@ -106,12 +106,30 @@ def need(ing):
 
 def line_cost(needed, rates, food):
     """(cost, note) using the cheapest Product the need converts to; (None, why) when none does."""
+    return best_rate(needed, rates, food)[:2]
+
+
+def in_product_units(needed, pbase, food):
+    """The need expressed in the Product's base (g, ml or Product units), or None without grams_per_item."""
+    amount, base = needed
+    extras = link.extras(food)
+    gpi = num(extras.get("grams_per_item") or "")
+    ipu = num(extras.get("items_per_unit") or "") or 1
+    if base == pbase or {base, pbase} == {"g", "ml"}:
+        return amount / ipu if pbase == "item" else amount
+    if not gpi:
+        return None
+    return amount * gpi if base == "item" else amount / gpi / ipu
+
+
+def best_rate(needed, rates, food):
+    """(cost, note, index of the Product used) or (None, why, None)."""
     amount, base = needed
     extras = link.extras(food)
     gpi = num(extras.get("grams_per_item") or "")
     ipu = num(extras.get("items_per_unit") or "") or 1
     best, why = None, "no Product in a matching unit"
-    for rate, pbase in rates:
+    for k, (rate, pbase) in enumerate(rates):
         note = ""
         if pbase == "item":
             rate = rate / ipu                       # price of one recipe item
@@ -128,8 +146,8 @@ def line_cost(needed, rates, food):
                 continue
             cost = amount / gpi * rate
         if best is None or cost < best[0]:
-            best = (cost, note)
-    return best if best else (None, why)
+            best = (cost, note, k)
+    return best if best else (None, why, None)
 
 
 def recipe_cost(recipe, rows_by_code, portions=4):
@@ -148,7 +166,9 @@ def recipe_cost(recipe, rows_by_code, portions=4):
             out["lines"].append({**entry, "cost": 0.0, "how": "Staple"})
             continue
         codes = [c for c in str(link.extras(food).get("metro", "")).split(",") if c.strip()]
-        rates = [r for r in (product_rate(rows_by_code[c]) for c in codes if c in rows_by_code) if r]
+        priced = [(product_rate(rows_by_code[c]), rows_by_code[c]) for c in codes if c in rows_by_code]
+        priced = [(rate, row) for rate, row in priced if rate]
+        rates = [rate for rate, _ in priced]
         needed = need(ing)
         if needed == (None, "no quantity"):           # "au goût", "pour le service": priced like a Staple
             out["lines"].append({**entry, "cost": 0.0, "how": "no quantity: 0 $"})
@@ -160,15 +180,51 @@ def recipe_cost(recipe, rows_by_code, portions=4):
         elif needed[0] is None:
             why = needed[1]
         else:
-            cost, why = line_cost(needed, rates, food)
+            cost, why, k = best_rate(needed, rates, food)
             if cost is not None:
                 cost *= scale
                 out["cost"] += cost
-                out["lines"].append({**entry, "cost": cost, "how": why, "need": needed})
+                units = in_product_units(needed, rates[k][1], food) * scale
+                out["lines"].append({**entry, "cost": cost, "how": why, "need": needed,
+                                     "product": priced[k][1], "units": units})
                 continue
         out["unpriced"].append({**entry, "why": why})
         out["lines"].append({**entry, "cost": None, "how": why})
     return out
+
+
+def checkout_cost(costed):
+    """Cost of whole packages for the priced lines of several recipe_cost() results together.
+
+    Lines of the same Food and Product are added up first. A Product sold by weight is paid by
+    weight; a Product whose size can't be read is counted at its Used cost."""
+    import math
+    need, rows = {}, {}
+    for c in costed:
+        for ln in c["lines"]:
+            if ln.get("product"):
+                code = ln["product"]["product_code"]
+                need[code] = need.get(code, 0) + ln["units"]
+                rows[code] = ln["product"]
+    total = 0.0
+    for code, units in need.items():
+        row = rows[code]
+        rate, _ = product_rate(row)
+        size = None if str(row.get("is_weighted")).lower() == "true" else parse_size(row.get("size"))
+        if size and size[0]:
+            total += math.ceil(units / size[0] - 1e-9) * effective_price(row)
+        else:
+            total += units * rate
+    return total
+
+
+def fresh_foods(recipes, catalogue):
+    """Recipe lines carry a copy of the Food from when the recipe was saved; use the catalogue's."""
+    foods = {f["id"]: f for f in catalogue}
+    for r in recipes:
+        for i in r.get("recipeIngredient") or []:
+            if i.get("food") and i["food"]["id"] in foods:
+                i["food"] = foods[i["food"]["id"]]
 
 
 def rows_by_code(rows_by_term):
@@ -191,11 +247,7 @@ def main(argv=None):
         raise SystemExit(f"No Price collection from the last {link.MAX_AGE_DAYS} days in {link.DATA_DIR}.")
     by_code = rows_by_code(terms)
     recipes, catalogue = link.load_library()
-    foods = {f["id"]: f for f in catalogue}
-    for r in recipes:                                   # recipe lines carry a stale copy of the Food
-        for i in r.get("recipeIngredient") or []:
-            if i.get("food") and i["food"]["id"] in foods:
-                i["food"] = foods[i["food"]["id"]]
+    fresh_foods(recipes, catalogue)
 
     if args.detail:
         r = next((r for r in recipes if r["slug"] == args.detail), None)
