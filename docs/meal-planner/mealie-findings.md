@@ -46,9 +46,17 @@ Source: https://mealie.io/documentation/getting-started/installation/ai-provider
 - **Times:** `prepTimeSeconds` (2700) and `performTimeSeconds` (5100) were correct. `totalTimeSeconds` was 7800 (45 + 85 minutes), which Mealie calculates by adding them. The source gives no total, so it should be empty.
 - **Instruction sections:** section titles ("Chili", "Salade de maïs", "Oignon rouge mariné") were kept on the first step of each section.
 
+## Foods, labels and tags (verified 2026-12-14, read-only API calls)
+
+- `GET /api/foods` returns 593 foods. Each has `id`, `name`, `pluralName`, `aliases`, `description`, `extras`, `label`/`labelId`, `substitutions`, `recipeCount` and `householdsWithIngredientFood`.
+- `extras` is empty on every food. **Verified 2026-12-14:** `PUT /api/foods/{id}` with the full food body and `extras: {"metro": "TEST"}` saved it, `GET` returned it, and a second `PUT` with the original body restored the food with no other field changed (one food, "mélange de légumes surgelés").
+- `householdsWithIngredientFood` looks like the per-household "on hand" flag. **Unverified**: not seen in the UI.
+- 485 foods have a label. The 20 labels are store aisles (Huiles, Épices, Condiments, Viande, Fruits & Légumes, …). A food has one label.
+- The library has 5 recipes and no tags.
+
 ## Open questions
 
 1. Why did one import keep ingredients in `note` while another parsed them? Check the parser type and language settings in the group settings.
 2. Does Mealie v3.31 offer a parser setting that handles French better? Not checked.
-3. Is there a pantry or on-hand feature? Not found on the features page.
+3. Is there a pantry or on-hand feature? Not found on the features page. Foods carry `householdsWithIngredientFood` (see above), which may be it.
 4. Should AI ingredient parsing come back, using the one-line-per-call proxy split described in `ai-experiments.md` (commit `5b991b3`)?

@@ -1,6 +1,6 @@
 # Meal Planner: Revised MVP
 
-**Date:** 2026-11-28. Where this conflicts with the earlier documents in this folder, this one takes precedence.
+**Date:** 2026-11-28, revised 2026-12-14 (planner design: prices, Mealie-first). Where this conflicts with the earlier documents in this folder, this one takes precedence. Terms are defined in `GLOSSARY.md`; the two lasting decisions are in `docs/adr/`.
 
 ## Goal
 
@@ -15,14 +15,14 @@ Cut the time spent deciding what to cook and where to shop, and learn to build a
 | Topic | Decision |
 |---|---|
 | Recipes | Personal library in Mealie, imported with `tools/mealie-agent/import_recipe.py`. No Spoonacular or Edamam |
-| Inventory | Maintained by the user; updated by one-tap "cooked" and "bought" actions. Start with Mealie (an on-hand flag on foods; unverified in v3.31.0) or a small table keyed by Mealie food ID. No full schema before milestone 3 |
-| Budget | A setting, not a constant |
-| Deals | Influence which recipes are chosen |
-| Prices | Optional input; planning must work without them |
+| Inventory | None tracked (2026-12-14). The **On-hand check** replaces it: the user ticks off what they have in the Mealie shopping list. Mealie's `householdsWithIngredientFood` flag is not used |
+| Budget | A setting, asked each week (last week's as default). If no plan fits, show the cheapest one marked over budget |
+| Deals | Counted automatically: a deal lowers this week's Food price |
+| Prices | Used to choose Dinners (2026-12-14): strict rules, then the cheapest plan by Used cost ([ADR 0001](../adr/0001-strict-rules-then-cheapest-by-used-cost.md)). Member (Moi) price when shown. Dinners with an Unpriced non-Staple rank last |
 | Calculations | Python. The LLM never computes quantities or prices |
 | Diet | No allergy or medical restriction today; revisit if the household changes |
-| Interface | Local web page usable on a phone |
-| Storage | Recipes and foods stay in Mealie and are not copied. SQLite on `ai-server`, next to Mealie, for stores and prices, keyed by Mealie food ID. Raw flyer captures are kept as files, so the database can be rebuilt from them (decided 2026-12-01) |
+| Interface | A command on the workstation that writes the Plan and shopping list into Mealie; the user works in Mealie's UI through the SSH tunnel. Phone access is wanted later |
+| Storage | Mealie as much as possible. Recipes, foods, Plans and shopping lists in Mealie. Product links, Staple overrides and grams per item in each food's `extras` ([ADR 0002](../adr/0002-product-links-in-mealie-food-extras.md)). Prices are read from the latest Price collection CSV; SQLite is deferred until price history is needed (2026-12-14) |
 
 ## Adding recipes
 
@@ -36,12 +36,17 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 
 ## Weekly flow
 
-1. Choose the number of dinners, portions, time limit and budget. Optionally type a request.
-2. Filter recipes by the hard limits.
-3. Rank by inventory used, deals, variety against recent weeks, then estimated cost.
-4. Show the plan with a reason for each meal. Swap any meal in one tap.
-5. Generate the list: required minus inventory.
-6. Recommend a store.
+Revised 2026-12-14.
+
+0. Run a Price collection (Thursday). The planner refuses prices older than 7 days.
+1. Settings: 5 Dinners, 4 Portions, 60-minute limit, budget (defaults; saved locally).
+2. Filter recipes: time limit, Repeat window (3 weeks), one Main-ingredient tag per week.
+3. Pick the cheapest set by Used cost, scaled to Portions. Unpriced Dinners rank last.
+4. Show the Plan with a reason per Dinner and the Checkout cost. Swap any Dinner by number. Nothing is written before confirmation.
+5. Write the Plan as a Mealie meal plan and the Ingredients to a Mealie shopping list.
+6. On-hand check: tick off what you have in Mealie's list.
+
+Store recommendation is deferred: Metro is the only store.
 
 ## Price and deal sources
 
@@ -54,7 +59,9 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 
 Each price stores its source, store, observation date and, for deals, validity dates.
 
-**Usual price** is the median of at least 3 non-promotional observations. With fewer, show "unknown".
+**Usual price** (median of at least 3 non-promotional observations) is deferred (2026-12-14): the planner uses only the latest week's prices.
+
+**Food price** is the lowest unit price among the Food's linked Products: the member price when shown, otherwise the shelf price; rows flagged "sale price above regular" use the regular price. Units convert by weight, volume or count (count needs a hand-entered average weight per item). Spoon amounts and missing quantities are Unpriced. Foods labelled Huiles, Épices or Condiments are Staples unless overridden in `extras`.
 
 ## Where AI is used
 
@@ -70,28 +77,28 @@ Start with a rules-only baseline for each, then keep the LLM only where it score
 
 ## Milestones
 
-| # | Deliver | Done when |
+Revised 2026-12-14. Milestones 0–2 were overtaken by Mealie; prices moved from 4 into 3.
+
+| # | Deliver | Status / done when |
 |---|---|---|
-| 0 | Fix the Ollama client, router and packaging; make tests run | A real model returns text and `pytest` passes |
-| 1 | Recipe form, URL import, SQLite | 25 recipes saved; median URL import under 2 minutes including review |
-| 2 | Ingredient parsing and an evaluation set | 100 hand-labelled lines; at least 95% correct on quantity, unit and name |
-| 3 | Inventory, plan, shopping list | Used for 2 real weeks, under 10 minutes per week |
-| 4 | Deals, usual prices, store recommendation | Deal matches at least 90% precise on 50 checked items |
+| 0 | ~~Ollama client, router, packaging~~ | Superseded: that code was removed (commit `5b991b3`); the offline tests pass (18, 2026-12-14) |
+| 1 | Recipe import into Mealie (`tools/mealie-agent/import_recipe.py`) | Import works. **Open:** 25 recipes, each with one Main-ingredient tag (5 recipes, 0 tags on 2026-12-14). This is next |
+| 2 | Ingredient parsing (`regex_parse.py`, model only for doubtful lines) | Built. The 100-line hand-labelled set (95% target) was not built |
+| 3 | Product links (`link` command), Plan by Used cost, Mealie meal plan and shopping list | Used for 2 real weeks, under 10 minutes per week |
+| 4 | Usual prices, more stores, store recommendation, Checkout-cost optimization | Only after 3 has been used |
 | 5 | Conversational agent | Completes 10 scripted requests without an unapproved save |
 
 Milestone 3 is the first version that saves time. Do not start 4 before using it.
 
 ## Data model (through milestone 4)
 
-Revised 2026-12-01: one source of truth per kind of data.
+Revised 2026-12-14: Mealie as much as possible; one source of truth per kind of data.
 
 | Where | Data |
 |---|---|
-| Mealie | Recipes, recipe ingredients, foods, units, meal plans, shopping lists |
-| Own SQLite on `ai-server` | `stores`, `price_observations` (source, store, observation date, validity dates for deals, Mealie food ID), `food_aliases` if deal matching needs it, `settings`. `inventory` only if Mealie's on-hand flag is not enough |
-| Files | Raw flyer captures (`tools/flyer/`), kept so prices can be re-parsed when the parser improves |
-
-Open: whether Mealie's Docker setup uses SQLite or Postgres (unverified). Either way, keep the price tables in a separate database so Mealie upgrades cannot touch them.
+| Mealie | Recipes, Ingredients, Foods, units, tags, meal plans (the Plan), shopping lists (the On-hand check). In each food's `extras`: Metro product codes, Staple override, grams per item |
+| Files | Price collections (`tools/flyer/data/metro-prices-DATE.csv`), read directly by the planner. Planner settings (Dinners, Portions, time limit, last budget) in a small local file |
+| SQLite | Deferred until price history is needed (usual price, milestone 4). The 2026-12-01 plan (`stores`, `price_observations`, `food_aliases` on `ai-server`) stands for then |
 
 ## Deferred
 
