@@ -22,7 +22,7 @@ Cut the time spent deciding what to cook and where to shop, and learn to build a
 | Calculations | Python. The LLM never computes quantities or prices |
 | Diet | No allergy or medical restriction today; revisit if the household changes |
 | Interface | A command on the workstation that writes the Plan and shopping list into Mealie; the user works in Mealie's UI through the SSH tunnel. Phone access is wanted later |
-| Storage | Mealie as much as possible. Recipes, foods, Plans and shopping lists in Mealie. Product links, Staple overrides and grams per item in each food's `extras` ([ADR 0002](../adr/0002-product-links-in-mealie-food-extras.md)). Prices are read from the latest Price collection CSV; SQLite is deferred until price history is needed (2026-12-14) |
+| Storage | Mealie as much as possible. Recipes, foods, Plans and shopping lists in Mealie. Product links, Staple overrides and grams per item in each food's `extras` ([ADR 0002](../adr/0002-product-links-in-mealie-food-extras.md)). Prices are read from the Price collection CSVs of the last 7 days, the newest collection for each search term (a weekly collection is split into runs of at most 60 terms, 2026-12-14); SQLite is deferred until price history is needed (2026-12-14) |
 
 ## Adding recipes
 
@@ -38,7 +38,7 @@ Keep the source URL and original ingredient text. Imported recipes are for perso
 
 Revised 2026-12-14.
 
-0. Run a Price collection (Thursday). The planner refuses prices older than 7 days.
+0. Run a Price collection (Thursday), in runs of at most 60 terms (`tools/planner/link.py terms` writes the files). The planner refuses prices older than 7 days.
 1. Settings: 5 Dinners, 4 Portions, 2-hour prep-time limit (Mealie's `prepTimeSeconds`), budget (defaults; saved locally).
 2. Filter recipes: prep-time limit, Repeat window (3 weeks), one Main-ingredient tag per week. Cooking time (`performTimeSeconds`) never excludes a recipe. A recipe with no prep time is kept and flagged.
 3. Pick the cheapest set by Used cost, scaled to Portions. Unpriced Dinners rank last.
@@ -96,7 +96,7 @@ Revised 2026-12-14: Mealie as much as possible; one source of truth per kind of 
 
 | Where | Data |
 |---|---|
-| Mealie | Recipes, Ingredients, Foods, units, tags, meal plans (the Plan), shopping lists (the On-hand check). In each food's `extras` (string values): `metro` (product codes), `metro_search` (search term when the name searches badly), `staple` (`"true"`/`"false"`), grams per item |
+| Mealie | Recipes, Ingredients, Foods, units, tags, meal plans (the Plan), shopping lists (the On-hand check). In each food's `extras` (string values): `metro` (product codes), `metro_search` (search term when the name searches badly), `staple` (`"true"`/`"false"`), `grams_per_item` (asked by `link.py link` when a recipe uses the Food by count and the Product is sold by weight) |
 | Files | Price collections (`tools/flyer/data/metro-prices-DATE.csv`), read directly by the planner. Planner settings (Dinners, Portions, time limit, last budget) in a small local file |
 | SQLite | Deferred until price history is needed (usual price, milestone 4). The 2026-12-01 plan (`stores`, `price_observations`, `food_aliases` on `ai-server`) stands for then |
 
