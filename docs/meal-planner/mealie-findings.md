@@ -55,6 +55,8 @@ Source: https://mealie.io/documentation/getting-started/installation/ai-provider
 - The library has 5 recipes and no tags.
 - Recipe times are in `totalTimeSeconds`, `prepTimeSeconds` and `performTimeSeconds` (integers, in seconds). The older `totalTime`, `prepTime` and `performTime` fields are present but `null` on all 5 recipes, even though the app shows times (verified 2026-12-14).
 - The 7 main-ingredient tags (`Principal : …`) were created with `POST /api/organizers/tags`. `PATCH /api/recipes/{slug}` with `{"tags": [{id, name, slug}]}` sets a recipe's tags (verified 2026-12-14).
+- Food merge done by hand, not with Mealie's merge: `PATCH /api/recipes/{slug}` re-points each line to the kept Food (the dropped words go first in the note), `PUT /api/foods/{id}` with `aliases: [{"name": ...}]` adds the old names as aliases, then `DELETE /api/foods/{id}`. All three verified 2026-12-14 on 28 Foods in 20 recipes; aliases read back. Backups in `runs/foods-backup-merge-*.json` and `runs/recipe-backup-*`.
+- `PUT /api/foods/{id}` with the full Food and a new `labelId` sets its label; `extras` set the same way. Verified 2026-12-14 on 46 Foods: label and extras read back, no other field changed. Backup in `runs/foods-backup-labels-*.json`.
 
 ## Open questions
 
