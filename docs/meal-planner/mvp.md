@@ -61,7 +61,7 @@ Each price stores its source, store, observation date and, for deals, validity d
 
 **Usual price** (median of at least 3 non-promotional observations) is deferred (2026-12-14): the planner uses only the latest week's prices.
 
-**Food price** is the lowest unit price among the Food's linked Products: the member price when shown, otherwise the shelf price; rows flagged "sale price above regular" use the regular price. Units convert by weight, volume or count (count needs a hand-entered average weight per item). Spoon amounts and missing quantities are Unpriced. Foods labelled Huiles, Épices or Condiments are Staples unless overridden in `extras` (`"staple": "true"` or `"false"`).
+**Food price** is the lowest unit price among the Food's linked Products: the member price when shown, otherwise the shelf price; rows flagged "sale price above regular" use the regular price. Units convert by weight, volume or count (count needs a hand-entered average weight per item). Spoon amounts and missing quantities are Unpriced. As built in `tools/planner/costs.py` (2026-12-14): a Product's price per g, ml or item comes from its size text ("907 g", "12 un"), or its price per kg when sold by weight, or Metro's unit price when the size can't be read; `gousse` = 5 g; `boîte` and `paquet` use the size in the note; ml and g are treated as equal. Foods labelled Huiles, Épices or Condiments are Staples unless overridden in `extras` (`"staple": "true"` or `"false"`).
 
 ## Where AI is used
 
